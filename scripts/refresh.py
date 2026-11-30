@@ -6,6 +6,7 @@ from functools import lru_cache
 import json
 import math
 from pathlib import Path
+from urllib.error import HTTPError
 import re
 import tempfile
 
@@ -130,20 +131,44 @@ def save(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
 
 
+def retain_historical_workbooks(dest, temp, info, previous):
+    """The municipality sometimes rejects hosted runners for its historical XLSX files."""
+    name = 'vancouver'
+    entry = previous.get('cities', {}).get(name, {})
+    saved = dest / (name+'.json')
+    snapshot = json.loads(saved.read_text())
+    if not entry.get('last') or not entry.get('count') or not snapshot['rows'] or len(snapshot['series']) != entry.get('series'):
+        raise ValueError('No verified Vancouver historical capture to retain')
+    (temp / saved.name).write_bytes(saved.read_bytes())
+    return {**entry, **info, 'checked_at':entry.get('checked_at') or previous['checked_at'], 'retained':True}
+
+
 def refresh():
     config = json.loads((ROOT / 'config/explorer.json').read_text())
     dest = ROOT / 'web/data'
     index = {'checked_at':date.today().isoformat(), 'count':0, 'cities':{}}
+    prior_index = dest/'index.json'
+    previous = json.loads(prior_index.read_text()) if prior_index.exists() else {}
     readers = {'halifax':halifax, 'vancouver':vancouver, 'montreal':montreal}
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         temp = Path(tmp)
         for city, info in config['cities'].items():
             counts = Counts()
-            readers[city](temp, counts)
+            try:
+                readers[city](temp, counts)
+            except HTTPError as error:
+                if city != 'vancouver' or error.code != 403:
+                    raise
+                entry = retain_historical_workbooks(dest, temp, info, previous)
+                index['cities'][city] = entry
+                index['count'] += entry['count']
+                print(f"Vancouver blocked hosted download (403). Holding historical workbooks checked {entry['checked_at']}.",flush=True)
+                continue
             if counts.count < 1000 or len(counts.series) < 3:
                 raise ValueError(f'{city}: incomplete bicycle series')
             save(temp / (city+'.json'), counts.report())
             index['cities'][city] = {**info,'count':counts.count,'first':counts.first,'last':counts.last,
+                                     'checked_at':index['checked_at'], 'retained':False,
                                      'series':len(counts.series),'repeated':counts.repeated,'missing_station':counts.missing_station}
             index['count'] += counts.count
             print(city, counts.count, counts.first, counts.last, flush=True)

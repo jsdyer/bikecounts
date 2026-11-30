@@ -16,7 +16,7 @@ Start at the inbound Macdonald Bridge counter, then try another city, station or
 
 Halifax supplies separate bicycle channels and UTC measurement times. Montréal supplies the annual Eco-Compteur files from 2023 onward. A station ID keeps similarly named Montréal sites distinct. Vancouver supplies two historical workbooks with sometimes overlapping corrected site-wide and directional estimates. These series remain separate. Values are displayed rounded to the nearest passage. Missing readings are skipped, rows with no station ID are excluded, zeros are retained and repeated timestamps within the same channel and date count once. Observed days can be partial. Citywide trip counts and unique riders cannot be derived from these measurements.
 
-The snapshot check date in `web/data/index.json` is when the pipeline retrieved the files. City observation dates, if provided, appear separately. The site serves static files and processes filters in the browser. No account, API key or geolocation is required.
+The snapshot check date in `web/data/index.json` is when the pipeline retrieved the files. City observation dates, if provided, appear separately. The site serves static files and processes filters in the browser. Vancouver occasionally returns HTTP 403 to hosted runners for its historical workbooks. When that happens, its previous verified series and original check date are retained and labelled on the page. Halifax and Montréal still require successful source collection. No account, API key or geolocation is required.
 
 ## Expand or customize
 

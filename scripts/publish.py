@@ -33,6 +33,8 @@ def publish(root, stage, page, tool, render):
     notes = '<section class="sources"><h2>Sources and coverage</h2><p>'+escape(METHOD)+'</p><p>Snapshot checked '+escape(index['checked_at'])+'. Searches run in your browser.</p><ul>'
     for info in index['cities'].values():
         date_range = ' · '+info['first']+' to '+info['last'] if 'first' in info else ''
+        if info.get('retained'):
+            date_range += ' · Historical workbook snapshot checked '+info['checked_at']+' (hosted download unavailable)'
         notes += '<li><strong>'+escape(info['name'])+'</strong>'+escape(date_range)+'<p>'+escape(info['scope'])+'</p>'+link(info['source'],info['publisher'])+' · '+link(info['licence'],'Use terms')+'</li>'
     notes += '</ul></section>'
     related = '<nav aria-label="Related reading"><h2>Related tools and field notes</h2>'+ ' · '.join(link(url,title) for title,url in config['related'])+'</nav>'

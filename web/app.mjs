@@ -60,6 +60,7 @@ async function loadCity(selected, updateUrl) {
     if (selected && [...extra.options].some(opt => opt.value === selected)) extra.value = selected;
     const source = index.cities[name];
     byId('coverage').textContent = source.scope+(source.first ? ' Available '+source.first+' to '+source.last+'.' : '');
+    if (source.retained) byId('coverage').textContent += ' Historical archive checked '+source.checked_at+'. Vancouver declined the latest hosted download.';
     apply(updateUrl);
   } catch {
     if (requestId === sequence) byId('coverage').textContent = 'This snapshot could not load. Search again to retry or open a saved city result below.';
