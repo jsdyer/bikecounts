@@ -1,21 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLines } from '../web/model.mjs';
-test('trims, removes blanks and preserves first-seen order', () => {
-  assert.deepEqual(cleanLines('  Halifax\nLangley\nHalifax\n\nVancouver  '), {
-    text: 'Halifax\nLangley\nVancouver', count: 3, removed: 1,
-  });
+import {search, options} from '../web/model.mjs';
+const data={series:[['Montréal','East','123'],['Montréal','West','456']],rows:[[0,'2025-07',200,10,31],[0,'2024-07',0,5,31],[1,'2025-07',50,15,31]]};
+test('observed-day averages compare matching station and calendar month across survey years',()=>{
+  assert.deepEqual(options(data),['2025','2024']);
+  const report=search(data,'montreal 123','2025');
+  assert.equal(report.cells.length,1);
+  assert.equal(report.cells[0][5],'20.0');
+  assert.match(report.summary,/averaged 0.0/);
+  assert.equal(search(data,'987','').cells.length,0);
 });
-test('supports Windows and old Mac line endings', () => {
-  assert.equal(cleanLines('a\r\nb\ra').text, 'a\nb');
-});
-test('empty text and whitespace produce an empty result', () => {
-  assert.deepEqual(cleanLines(' \n\t'), { text: '', count: 0, removed: 0 });
-});
-test('preserves case and Unicode', () => {
-  assert.equal(cleanLines('Québec\nquébec\n東京\nQuébec').text, 'Québec\nquébec\n東京');
-});
-test('treats markup as ordinary text', () => {
-  assert.equal(cleanLines('<script>alert(1)</script>\n<script>alert(1)</script>').text, '<script>alert(1)</script>');
-});
-test('rejects non-text input', () => { assert.throws(() => cleanLines(null), TypeError); });

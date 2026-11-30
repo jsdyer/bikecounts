@@ -1,74 +1,58 @@
-"""Exercise the built starter at a project subpath in Chromium."""
+"""Check the published path, a custom mobile query and a static saved result."""
+import json
+import os
+from pathlib import Path
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-import shutil
-import tempfile
-import sys
-import threading
+from tempfile import TemporaryDirectory
+from threading import Thread
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from build import build
-
-
-class QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, *args):
-        pass
 
 
 def main():
-    screenshots = ROOT / "browser-checks"
+    name = json.loads((ROOT/'tool.json').read_text())['id']
+    examples = json.loads((ROOT/'config/explorer.json').read_text())['examples']
+    screenshots = ROOT/'browser-checks'
     screenshots.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as temporary:
-        shutil.copytree(ROOT / "dist", Path(temporary) / "example-tool")
-        example = Path(temporary) / "preset-fixture"
-        example.mkdir()
-        shutil.copytree(ROOT / "web", example / "web")
-        shutil.copytree(ROOT / "examples/common-pages", example / "common-pages")
-        for name in ("tool.json", "README.md"):
-            shutil.copyfile(ROOT / name, example / name)
-        build(example)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=temporary))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+    with TemporaryDirectory() as tmp:
+        (Path(tmp)/name).symlink_to(ROOT/'dist',target_is_directory=True)
+        server = ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=tmp))
+        Thread(target=server.serve_forever,daemon=True).start()
+        url = f'http://127.0.0.1:{server.server_port}/{name}/'
         try:
-            with sync_playwright() as p:
-                browser = p.chromium.launch()
-                page = browser.new_page(viewport={"width": 1280, "height": 1000})
+            with sync_playwright() as client:
+                browser = client.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+                page = browser.new_page(viewport={'width':1280,'height':950})
                 errors = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").input_value() == "Halifax\nLangley\nHalifax\nVancouver"
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert "1 duplicate removed" in page.locator("#status").inner_text()
-                page.locator("#input").fill('<img src=x onerror="alert(1)">\n<img src=x onerror="alert(1)">')
-                assert page.locator("#output").input_value() == '<img src=x onerror="alert(1)">'
-                assert page.locator("img").count() == 0
-                page.locator("#clear").click()
-                assert page.locator("#output").input_value() == ""
-                assert "Paste one item per line" in page.locator("#status").inner_text()
-                page.locator("#sample").click()
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                page.screenshot(path=str(screenshots / "desktop.png"), full_page=True)
-                page.set_viewport_size({"width": 390, "height": 844})
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").bounding_box()["y"] < 844
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
-                page.goto(f"http://127.0.0.1:{server.server_port}/preset-fixture/dist/remove-duplicate-cities/")
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.locator("#input").fill("Surrey\nSurrey\nOttawa")
-                assert page.locator("#output").input_value() == "Surrey\nOttawa"
-                page.get_by_role("button", name="Restore example").click()
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                assert not errors, errors
+                page.on('pageerror',lambda error: errors.append(str(error)))
+                page.goto(url)
+                page.wait_for_function("document.querySelector('#extra').options.length > 1")
+                assert page.locator('#records tr').count()
+                assert page.locator('#q').input_value() == examples[0]['q']
+                page.screenshot(path=screenshots/'desktop.png')
+                page.set_viewport_size({'width':390,'height':844})
+                city = examples[-1]['city']
+                page.locator('#city').select_option(city)
+                page.wait_for_function("!document.querySelector('#coverage').textContent.includes('Loading')")
+                page.locator('#q').fill('no-such-counter-or-tree')
+                page.get_by_role('button',name='Search',exact=True).click()
+                assert page.locator('#records tr').count()==0
+                page.locator('#q').fill(examples[-1]['q'])
+                page.get_by_role('button',name='Search',exact=True).click()
+                page.wait_for_selector('#records tr')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.screenshot(path=screenshots/'mobile.png')
+                saved=browser.new_context(java_script_enabled=False).new_page()
+                saved.goto(url+'results/'+examples[-1]['slug']+'/')
+                assert saved.locator('#records tr').count()>0
+                assert saved.locator('h1').inner_text()==examples[-1]['title']
+                assert not errors,errors
                 browser.close()
-            print("Browser checks passed: project subpath, sample, clear, safe text and mobile layout")
         finally:
             server.shutdown()
+            server.server_close()
 
-
-if __name__ == "__main__":
+if __name__=='__main__':
     main()

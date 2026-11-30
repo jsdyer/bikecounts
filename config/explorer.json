@@ -1,0 +1,62 @@
+{
+  "cities": {
+    "halifax": {
+      "name": "Halifax",
+      "publisher": "Halifax Regional Municipality",
+      "source": "https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/arcgis/rest/services/Bicycle_Counts/FeatureServer/0",
+      "licence": "https://www.halifax.ca/home/open-data/open-data-licence",
+      "scope": "Bicycle channels only. Each direction has its own series. Monthly totals follow the service’s UTC dates."
+    },
+    "vancouver": {
+      "name": "Vancouver",
+      "publisher": "City of Vancouver",
+      "source": "https://vancouver.ca/streets-transportation/how-we-collect-bike-volumes.aspx",
+      "licence": "https://opendata.vancouver.ca/pages/licence/",
+      "scope": "Two historical daily workbooks. Corrected site-wide and directional estimates appear as separate series and can overlap. Values are rounded for display. The city makes no adjustment for missing days."
+    },
+    "montreal": {
+      "name": "Montréal",
+      "publisher": "Ville de Montréal",
+      "source": "https://donnees.montreal.ca/dataset/cyclistes",
+      "licence": "https://creativecommons.org/licenses/by/4.0/",
+      "scope": "Annual Eco-Compteur files from 2023 onward. A station ID identifies a series even when street names repeat. The separate intersection detector dataset is outside this view."
+    }
+  },
+  "examples": [
+    {
+      "slug": "macdonald-bridge-bicycle-counts",
+      "city": "halifax",
+      "q": "Macdonald Bridge Bikeway Cyclist Inbound",
+      "title": "Inbound bicycle counts on Halifax’s Macdonald Bridge",
+      "description": "See monthly inbound bicycle passages, days reporting and typical observed-day traffic on the Macdonald Bridge Bikeway."
+    },
+    {
+      "slug": "burrard-bridge-bicycle-counts",
+      "city": "vancouver",
+      "q": "Burrard at Cornwall",
+      "title": "Bicycle counts at Burrard and Cornwall in Vancouver",
+      "description": "Look up monthly traffic at the Burrard at Cornwall counter near the south end of the Burrard Bridge."
+    },
+    {
+      "slug": "montreal-notre-dame-bicycle-counts",
+      "city": "montreal",
+      "q": "100001753",
+      "title": "Bicycle counts on Notre-Dame in Montréal",
+      "description": "Follow monthly bicycle passages and reporting coverage for Montréal’s Notre-Dame station 100001753."
+    }
+  ],
+  "related": [
+    [
+      "Canopy Census",
+      "/canopycensus/"
+    ],
+    [
+      "Route Mirror",
+      "/routemirror/"
+    ],
+    [
+      "Comparing directions on Metro Vancouver bus routes",
+      "/field-notes/carvolth-555-to-501-connection/"
+    ]
+  ]
+}

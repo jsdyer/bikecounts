@@ -1,0 +1,156 @@
+"""Build monthly bicycle traffic series from municipal measurements."""
+import calendar
+import csv
+from datetime import date, datetime, timezone
+from functools import lru_cache
+import json
+import math
+from pathlib import Path
+import re
+import tempfile
+
+from network import arcgis_rows, download
+
+ROOT = Path(__file__).resolve().parents[1]
+HRM = 'https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/arcgis/rest/services/Bicycle_Counts/FeatureServer/0'
+MTL = 'https://donnees.montreal.ca/api/3/action/package_show?id=cyclistes'
+VAN = 'https://vancouver.ca/files/cov/'
+
+
+class Counts:
+    def __init__(self):
+        self.months = {}
+        self.seen = {}
+        self.series = {}
+        self.first = self.last = None
+        self.count = self.repeated = self.missing_station = 0
+
+    def add(self, site, channel, code, day, minute, value):
+        if value in (None, '', 'NA', 'N/A', '-'):
+            return
+        volume = float(value)
+        if not math.isfinite(volume) or volume < 0:
+            raise ValueError(f'Invalid bicycle count for {site} on {day}: {value}')
+        label = (site, channel, str(code))
+        if not all(label) or len(day) != 10:
+            raise ValueError('Record missing a station, channel or date')
+        station = self.series.setdefault(label, len(self.series))
+        key = (station, day)
+        mask = self.seen.get(key, 0)
+        bit = 1 << minute
+        if mask & bit:
+            self.repeated += 1
+            return
+        self.seen[key] = mask | bit
+        month = self.months.setdefault((station, day[:7]), [0, 0])
+        month[0] += volume
+        month[1] += int(not mask)
+        self.count += 1
+        self.first = min(self.first or day, day)
+        self.last = max(self.last or day, day)
+
+    def report(self):
+        rows = []
+        for (station, month), (volume, observed) in sorted(self.months.items(), key=lambda pair:pair[0][1], reverse=True):
+            year, number = map(int, month.split('-'))
+            rows.append([station, month, round(volume, 2), observed, calendar.monthrange(year, number)[1]])
+        return {'series':list(self.series), 'rows':rows}
+
+
+@lru_cache(maxsize=16384)
+def day_and_minute(timestamp):
+    d = datetime.fromtimestamp(timestamp / 1000, timezone.utc)
+    return d.date().isoformat(), d.hour * 60 + d.minute
+
+
+def halifax(temp, counts):
+    fields = ['SITE_NAME','CHANNEL_NAME','CHANNEL_ID','COUNT_DATETIME','COUNTER_VALUE']
+    for r in arcgis_rows(HRM, "COUNTER_TYPE='Bicycle'", fields, 'ObjectId', temp, 'hfx-bikes.jsonl'):
+        day, minute = day_and_minute(r['COUNT_DATETIME'])
+        counts.add(r['SITE_NAME'], r['CHANNEL_NAME'], r['CHANNEL_ID'], day, minute, r['COUNTER_VALUE'])
+
+
+def vancouver(temp, counts):
+    from openpyxl import load_workbook
+    resources = [('bike-volume-data.xlsx', 'early'), ('bike-volume-2021-2024.xlsx', 'late')]
+    for filename, edition in resources:
+        path = download(VAN + filename, temp / f'vancouver-{edition}.xlsx')
+        book = load_workbook(path, read_only=True, data_only=True)
+        try:
+            rows = iter(book['City of Vancouver Bike Data'].values)
+            headers = next(rows)
+            for row in rows:
+                if edition == 'early':
+                    day = row[0]
+                    if day is None:
+                        continue
+                    for site, value in zip(headers[1:], row[1:]):
+                        counts.add(site, 'Site-wide daily estimate', 'Site workbook', day.date().isoformat(), 0, value)
+                else:
+                    r = dict(zip(headers, row))
+                    if r['date'] is not None:
+                        counts.add(r['Location'], r['Direction'], 'Directional workbook', r['date'].date().isoformat(), 0, r['Volume'])
+        finally:
+            book.close()
+
+
+def montreal(temp, counts):
+    package = json.loads(download(MTL, temp / 'montreal-package.json').read_text())['result']
+    resources = {r['url'].split('/')[-1].lower():r['url'] for r in package['resources']}
+    stations = download(resources['localisations_globale.csv'], temp / 'montreal-sites.csv')
+    with stations.open(encoding='utf-8-sig', newline='') as stream:
+        names = {r['instance']:r['Nom Rue Global'].strip() for r in csv.DictReader(stream, delimiter=';')}
+    years = sorted((int(match[1]), url) for name, url in resources.items()
+                   if (match := re.fullmatch(r'comptage_velo_(\d{4})\.csv', name)) and int(match[1]) >= 2023)
+    if not years or years[0][0] != 2023 or len(years) != years[-1][0] - 2023 + 1:
+        raise ValueError('Missing an annual Eco-Compteur file')
+    for year, url in years:
+        path = download(url, temp / f'montreal-{year}.csv')
+        with path.open(encoding='utf-8-sig', newline='') as stream:
+            for r in csv.DictReader(stream):
+                stamp = r['heure']
+                # A 2024 source row appends an extra zero field to its quarter-hour time.
+                if re.fullmatch(r'\d{2}:\d{2}:00:00', stamp):
+                    stamp = stamp[:8]
+                hour, minute = int(stamp[:2]), int(stamp[3:5])
+                if int(r['date'][:4]) != year or hour > 23 or minute > 59 or stamp[6:] != '00':
+                    raise ValueError(f'Unexpected timestamp in {year} readings')
+                code = r['id_compteur'].strip()
+                if not code:
+                    counts.missing_station += 1
+                    continue
+                day = r['date']
+                if len(day) != 10:
+                    day = date(*map(int, day.split('-'))).isoformat()
+                counts.add(names.get(code) or f'Counter {code}', 'Eco-Compteur', code, day,
+                           hour * 60 + minute, r['nb_passages'])
+
+
+def save(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+
+
+def refresh():
+    config = json.loads((ROOT / 'config/explorer.json').read_text())
+    dest = ROOT / 'web/data'
+    index = {'checked_at':date.today().isoformat(), 'count':0, 'cities':{}}
+    readers = {'halifax':halifax, 'vancouver':vancouver, 'montreal':montreal}
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        temp = Path(tmp)
+        for city, info in config['cities'].items():
+            counts = Counts()
+            readers[city](temp, counts)
+            if counts.count < 1000 or len(counts.series) < 3:
+                raise ValueError(f'{city}: incomplete bicycle series')
+            save(temp / (city+'.json'), counts.report())
+            index['cities'][city] = {**info,'count':counts.count,'first':counts.first,'last':counts.last,
+                                     'series':len(counts.series),'repeated':counts.repeated,'missing_station':counts.missing_station}
+            index['count'] += counts.count
+            print(city, counts.count, counts.first, counts.last, flush=True)
+        save(temp / 'index.json', index)
+        for name in [*config['cities'], 'index']:
+            (temp / (name+'.json')).replace(dest / (name+'.json'))
+
+
+if __name__ == '__main__':
+    refresh()

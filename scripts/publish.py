@@ -1,0 +1,76 @@
+"""Publish crawlable results calculated from the same snapshots as the interactive tool."""
+from html import escape
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlencode
+from view import example, HEADINGS, HEADLINE, SEARCH_TITLE, LEAD, METHOD, FILTER, QUERY, PLACEHOLDER
+
+def load(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+def link(url, label):
+    return f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
+
+def table(rows):
+    headings = ''.join(f'<th scope="col">{escape(h)}</th>' for h in HEADINGS)
+    cells = ''.join('<tr>'+''.join(f'<td>{escape(str(c))}</td>' for c in row)+'</tr>' for row in rows)
+    return f'<div class="table-scroll" tabindex="0" aria-label="Scrollable results"><table><thead><tr>{headings}</tr></thead><tbody id="records">{cells}</tbody></table></div>'
+
+def publish(root, stage, page, tool, render):
+    config = load(root/'config/explorer.json')
+    index = load(stage/'data/index.json')
+    examples = config['examples']
+    all_urls = []
+    home = tool['url']
+    result_path = 'results/'
+    for item in examples:
+        if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', item['slug']):
+            raise ValueError('Invalid example URL')
+    if len({i['slug'] for i in examples}) != len(examples):
+        raise ValueError('Duplicate saved result')
+    cards = '<ul class="cards">' + ''.join('<li>'+link(home+result_path+i['slug']+'/',i['title'])+'<p>'+escape(i['description'])+'</p></li>' for i in examples)+'</ul>'
+    notes = '<section class="sources"><h2>Sources and coverage</h2><p>'+escape(METHOD)+'</p><p>Snapshot checked '+escape(index['checked_at'])+'. Searches run in your browser.</p><ul>'
+    for info in index['cities'].values():
+        date_range = ' · '+info['first']+' to '+info['last'] if 'first' in info else ''
+        notes += '<li><strong>'+escape(info['name'])+'</strong>'+escape(date_range)+'<p>'+escape(info['scope'])+'</p>'+link(info['source'],info['publisher'])+' · '+link(info['licence'],'Use terms')+'</li>'
+    notes += '</ul></section>'
+    related = '<nav aria-label="Related reading"><h2>Related tools and field notes</h2>'+ ' · '.join(link(url,title) for title,url in config['related'])+'</nav>'
+    def write(path, prefix, headline, description, content, search_title, script=False):
+        view = page.replace('<!--headline-->', escape(headline)).replace('<!--lead-->',escape(description))
+        view = view.replace('<!--content-->', content).replace('<!--sources-->',notes).replace('<!--related-->',related)
+        view = view.replace('<!--search-title-->', escape(search_title))
+        view = view.replace('<!--interactive-->', '<script type="module" src="./app.mjs"></script>' if script else '')
+        record = dict(tool, url=home+path, description=description)
+        if path:
+            record['title'] = headline
+            view = view.replace(' · {{TITLE}} · CoolCode</title>', ' · '+escape(tool['title'])+' · CoolCode</title>')
+        target = stage/path
+        target.mkdir(exist_ok=True, parents=True)
+        (target/'index.html').write_text(render(view, record, prefix), encoding='utf-8')
+        all_urls.append('https://coolcode.ca'+home+path)
+    def preview(preset):
+        data = load(stage/'data'/ (preset['city']+'.json'))
+        summary, rows = example(data,preset)
+        return '<p id="summary" aria-live="polite">'+escape(summary)+'</p>'+table(rows)
+    first = examples[0]
+    params = {k:first[k] for k in ('city','q','area') if first.get(k)}
+    options = ''.join(f'<option value="{escape(k)}">{escape(v["name"])}</option>' for k,v in index['cities'].items())
+    controls = '<form id="search"><label>City<select name="city" id="city">'+options+'</select></label><label>'+escape(QUERY)+'<input name="q" id="q" type="search" value="'+escape(first['q'],quote=True)+'" placeholder="'+escape(PLACEHOLDER,quote=True)+'"></label><label>'+escape(FILTER)+'<select id="extra"><option value="">All</option></select></label><button type="submit">Search</button></form>'
+    controls += '<p id="coverage"></p>'
+    output = '<section class="panel"><h2>Search the records</h2>'+controls+preview(first)+'<div id="paging" hidden><button type="button" id="prev">Previous</button><span id="range"></span><button type="button" id="next">Next</button></div></section>'
+    output += '<noscript><p>The displayed example is available without JavaScript. Open a saved result for its full source notes.</p></noscript>'
+    output += '<section><h2>Saved city results</h2>'+cards+'</section>'
+    (stage/'data/presets.json').write_text(json.dumps(params,ensure_ascii=False), encoding='utf-8')
+    write('', './', HEADLINE, LEAD, output, SEARCH_TITLE, True)
+    write(result_path, '../', 'Saved city results', 'Explore precomputed city results from '+tool['title']+'.', cards, tool['title']+' city results')
+    for item in examples:
+        params = {k:item[k] for k in ('city','q','area') if item.get(k)}
+        body = '<section class="panel"><h2>What the records show</h2>'+preview(item)+ '<p>'+link(home+'?'+urlencode(params),'Explore all matching records')+'</p></section>'
+        body += '<section><h2>More city results</h2>'+cards+'</section>'
+        write(result_path+item['slug']+'/', '../../', item['title'], item['description'], body, item['title'])
+    from xml.etree.ElementTree import Element, SubElement, ElementTree
+    urlset = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
+    for url in all_urls:
+        SubElement(SubElement(urlset,'url'),'loc').text=url
+    ElementTree(urlset).write(stage/'sitemap.xml', encoding='utf-8', xml_declaration=True)

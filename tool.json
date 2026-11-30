@@ -1,16 +1,55 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "bikecounts",
+  "title": "Bike Counts",
+  "description": "Compare bicycle passages at municipal counters by station, month and observed day.",
+  "category": "places",
+  "tags": [
+    "bicycle traffic",
+    "cycling",
+    "counters",
+    "transportation"
+  ],
+  "icon": "route",
+  "url": "/bikecounts/",
+  "source": "https://github.com/jsdyer/bikecounts",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
-  }
+    "mode": "snapshot",
+    "detail": "Municipal bicycle counters in Halifax, Montréal and Vancouver, grouped by station, reporting series and calendar month.",
+    "cadence": "Weekly",
+    "probes": [
+      {
+        "label": "Snapshot checked",
+        "url": "https://coolcode.ca/bikecounts/data/index.json",
+        "path": [
+          "checked_at"
+        ],
+        "count_at": {
+          "path": [
+            "count"
+          ],
+          "unit": "counter observations"
+        }
+      }
+    ]
+  },
+  "result_directory": {
+    "path": "results/",
+    "title": "Bicycle counter station histories"
+  },
+  "use_cases": [
+    {
+      "title": "Inbound bicycle counts on Halifax’s Macdonald Bridge",
+      "path": "results/macdonald-bridge-bicycle-counts/"
+    },
+    {
+      "title": "Bicycle counts at Burrard and Cornwall in Vancouver",
+      "path": "results/burrard-bridge-bicycle-counts/"
+    },
+    {
+      "title": "Bicycle counts on Notre-Dame in Montréal",
+      "path": "results/montreal-notre-dame-bicycle-counts/"
+    }
+  ]
 }
