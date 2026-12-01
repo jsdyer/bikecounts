@@ -6,6 +6,7 @@ Compare monthly bicycle volumes by station, direction or identifier. Search acce
 
 <!-- coolcode:guide -->
 Start at the inbound Macdonald Bridge counter, then try another city, station or year. Each month shows passages, days reporting and passages per reporting day. The interactive result compares the latest matching series to the same month a year earlier when available. Sensor coverage, counter direction and Vancouver’s corrected workbook estimates matter when comparing places.
+The Burrard Bridge wet/dry history compares complete four-channel days using observed precipitation at Vancouver Harbour CS, matching by year, month and day of week.
 <!-- /coolcode:guide -->
 
 ## Sources and coverage
@@ -34,3 +35,7 @@ python3 -m http.server 8000 --directory dist
 ```
 
 To test the mobile and desktop entry points, install `tests/browser-requirements.txt`, install Playwright Chromium and run `python3 tests/browser_smoke.py`. Publication builds use committed snapshots and need no municipal network access. `refresh.yml` acquires new data into temporary files and checks all cities before committing and dispatching `pages.yml`. Its weekly schedule also supports manual runs. `COOLCODE_SOURCE_CACHE` optionally points at previously downloaded original files for a reproducible local refresh. Recover an earlier capture from Git history.
+
+### Burrard Bridge weather comparison
+
+The weekly refresh uses the named eastside and westside, northbound and southbound channels in the 2021–2024 directional workbook. `scripts/bridge_weather.py` joins them to ECCC’s Vancouver Harbour CS (1108446) daily precipitation by local date. An unflagged zero is dry and a positive value is wet. Missing channels, flagged weather and unpaired year/month/day-of-week groups are excluded. The result page documents the weights and coverage. If the municipality denies its historical file to the hosted collector, the last verified join keeps its original check date. The offline build uses `web/data/burrard-weather.json`.

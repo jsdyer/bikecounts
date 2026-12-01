@@ -14,7 +14,7 @@ class BuildTests(unittest.TestCase):
         tool=metadata()
         sitemap=ElementTree.parse(ROOT/'dist/sitemap.xml')
         urls=[n.text for n in sitemap.findall('.//{*}loc')]
-        self.assertEqual(urls,['https://coolcode.ca'+tool['url']+p for p in paths])
+        self.assertEqual(urls,['https://coolcode.ca'+tool['url']+p for p in paths+['results/burrard-bridge-wet-dry-days/']])
         for p,url in zip(paths,urls):
             html=(ROOT/'dist'/p/'index.html').read_text()
             self.assertIn('rel="canonical" href="'+url+'"',html)

@@ -11,6 +11,7 @@ import re
 import tempfile
 
 from network import arcgis_rows, download
+import bridge_weather
 
 ROOT = Path(__file__).resolve().parents[1]
 HRM = 'https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/arcgis/rest/services/Bicycle_Counts/FeatureServer/0'
@@ -166,6 +167,11 @@ def refresh():
                 continue
             if counts.count < 1000 or len(counts.series) < 3:
                 raise ValueError(f'{city}: incomplete bicycle series')
+            if city == 'vancouver':
+                days = bridge_weather.load_counts(temp/'vancouver-late.xlsx')
+                weather = bridge_weather.climate(min(days),max(days))
+                comparison = bridge_weather.join(days,weather,index['checked_at'])
+                save(temp / 'burrard-weather.json', comparison)
             save(temp / (city+'.json'), counts.report())
             index['cities'][city] = {**info,'count':counts.count,'first':counts.first,'last':counts.last,
                                      'checked_at':index['checked_at'], 'retained':False,
@@ -173,6 +179,8 @@ def refresh():
             index['count'] += counts.count
             print(city, counts.count, counts.first, counts.last, flush=True)
         save(temp / 'index.json', index)
+        if (temp/'burrard-weather.json').exists():
+            (temp/'burrard-weather.json').replace(dest/'burrard-weather.json')
         for name in [*config['cities'], 'index']:
             (temp / (name+'.json')).replace(dest / (name+'.json'))
 

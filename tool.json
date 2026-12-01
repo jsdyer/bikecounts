@@ -16,7 +16,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Municipal bicycle counters in Halifax, Montréal and Vancouver, grouped by station, reporting series and calendar month.",
+    "detail": "Municipal bicycle counters in Halifax, Montréal and Vancouver, grouped by station, reporting series and calendar month. A Burrard Bridge comparison pairs complete directional counts with Vancouver Harbour CS daily precipitation.",
     "cadence": "Weekly",
     "probes": [
       {
@@ -50,6 +50,10 @@
     {
       "title": "Bicycle counts on Notre-Dame in Montréal",
       "path": "results/montreal-notre-dame-bicycle-counts/"
+    },
+    {
+      "title": "Burrard Bridge bicycle counts on wet and dry days",
+      "path": "results/burrard-bridge-wet-dry-days/"
     }
   ]
 }

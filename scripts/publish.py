@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import urlencode
+import bridge_weather
 from view import example, HEADINGS, HEADLINE, SEARCH_TITLE, LEAD, METHOD, FILTER, QUERY, PLACEHOLDER
 
 def load(path):
@@ -30,6 +31,8 @@ def publish(root, stage, page, tool, render):
     if len({i['slug'] for i in examples}) != len(examples):
         raise ValueError('Duplicate saved result')
     cards = '<ul class="cards">' + ''.join('<li>'+link(home+result_path+i['slug']+'/',i['title'])+'<p>'+escape(i['description'])+'</p></li>' for i in examples)+'</ul>'
+    weather_path = result_path + bridge_weather.SLUG + '/'
+    cards += '<p>'+link(home+weather_path,bridge_weather.TITLE)+'</p>'
     notes = '<section class="sources"><h2>Sources and coverage</h2><p>'+escape(METHOD)+'</p><p>Snapshot checked '+escape(index['checked_at'])+'. Searches run in your browser.</p><ul>'
     for info in index['cities'].values():
         date_range = ' · '+info['first']+' to '+info['last'] if 'first' in info else ''
@@ -71,6 +74,9 @@ def publish(root, stage, page, tool, render):
         body = '<section class="panel"><h2>What the records show</h2>'+preview(item)+ '<p>'+link(home+'?'+urlencode(params),'Explore all matching records')+'</p></section>'
         body += '<section><h2>More city results</h2>'+cards+'</section>'
         write(result_path+item['slug']+'/', '../../', item['title'], item['description'], body, item['title'])
+    comparison = load(stage/'data/burrard-weather.json')
+    write(weather_path, '../../', bridge_weather.TITLE, bridge_weather.DESCRIPTION,
+          bridge_weather.render(comparison), bridge_weather.TITLE)
     from xml.etree.ElementTree import Element, SubElement, ElementTree
     urlset = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for url in all_urls:

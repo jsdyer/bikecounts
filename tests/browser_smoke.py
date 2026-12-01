@@ -49,6 +49,9 @@ def main():
                 assert saved.locator('#records tr').count()>0
                 assert saved.locator('h1').inner_text()==examples[-1]['title']
                 assert not errors,errors
+                saved.goto(url+'results/burrard-bridge-wet-dry-days/')
+                assert saved.locator('tbody tr').count() > 0
+                assert 'Vancouver Harbour CS' in saved.locator('main').inner_text()
                 browser.close()
         finally:
             server.shutdown()
