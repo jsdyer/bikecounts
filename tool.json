@@ -1,13 +1,17 @@
 {
   "id": "bikecounts",
   "title": "Bike Counts",
-  "description": "Compare bicycle passages at municipal counters by station, month and observed day.",
+  "description": "Choose a named bicycle counter in Halifax, Montréal or Vancouver and compare monthly traffic by direction and reporting day.",
   "category": "places",
   "tags": [
     "bicycle traffic",
     "cycling",
     "counters",
-    "transportation"
+    "transportation",
+    "Halifax",
+    "Montréal",
+    "Vancouver",
+    "bike lanes"
   ],
   "icon": "route",
   "url": "/bikecounts/",
@@ -36,7 +40,8 @@
   },
   "result_directory": {
     "path": "results/",
-    "title": "Bicycle counter station histories"
+    "title": "Bicycle counter station histories",
+    "additional_paths": ["stations/"]
   },
   "use_cases": [
     {

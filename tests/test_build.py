@@ -10,7 +10,7 @@ class BuildTests(unittest.TestCase):
     def test_saved_results_have_canonical_sources_and_real_rows(self):
         build()
         examples=json.loads((ROOT/'config/explorer.json').read_text())['examples']
-        paths=['','results/']+['results/'+p['slug']+'/' for p in examples]
+        paths=['','stations/','results/']+['results/'+p['slug']+'/' for p in examples]
         tool=metadata()
         sitemap=ElementTree.parse(ROOT/'dist/sitemap.xml')
         urls=[n.text for n in sitemap.findall('.//{*}loc')]
@@ -21,9 +21,20 @@ class BuildTests(unittest.TestCase):
             self.assertIn('data-coolcode-commitments',html)
             self.assertIn('Sources and coverage',html)
             self.assertNotIn('{{',html)
-            if p not in ('','results/'):
+            if p not in ('','stations/','results/'):
                 self.assertIn('<tbody id="records"><tr>',html)
                 self.assertIn('Explore all matching records',html)
+
+    def test_directory_links_every_named_location_once(self):
+        from urllib.parse import urlencode
+        from html import escape
+        build()
+        page=(ROOT/'dist/stations/index.html').read_text()
+        for city in json.loads((ROOT/'web/data/index.json').read_text())['cities']:
+            data=json.loads((ROOT/'web/data'/(city+'.json')).read_text())
+            for name in {row[0] for row in data['series']}:
+                link=escape(urlencode(dict(city=city,site=name)))
+                self.assertEqual(page.count('?'+link+'"'),1,name)
 
     def test_coverage_matches_all_publishable_cities(self):
         index=json.loads((ROOT/'web/data/index.json').read_text())

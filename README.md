@@ -1,11 +1,11 @@
 # Bike Counts
 
-Compare monthly bicycle volumes by station, direction or identifier. Search accepts arbitrary text from station labels and counter IDs. The latest matching month appears first, with counts, reporting days and average daily passages. A partial month is labelled with the number of reporting days against calendar days.
+Choose a city and a named location, then select a direction or count type where available. The optional filter narrows the station list by street, bridge, direction or ID as you type. [Browse all locations by city](https://coolcode.ca/bikecounts/stations/). The latest matching month appears first, with counts, reporting days and average daily passages. A partial month is labelled with the number of reporting days against calendar days.
 
 [Open the explorer](https://coolcode.ca/bikecounts/) · [Saved results](https://coolcode.ca/bikecounts/results/)
 
 <!-- coolcode:guide -->
-Start at the inbound Macdonald Bridge counter, then try another city, station or year. Each month shows passages, days reporting and passages per reporting day. The interactive result compares the latest matching series to the same month a year earlier when available. Sensor coverage, counter direction and Vancouver’s corrected workbook estimates matter when comparing places.
+Choose a city and a street, bridge or trail. Try Macdonald Bridge Bikeway in Halifax and switch between inbound and outbound. The optional search ignores accents. Show all clears the filters for the selected city. Each month shows passages, days reporting and passages per reporting day. The interactive result compares the latest matching series to the same month a year earlier when available. Sensor coverage, counter direction and Vancouver’s corrected workbook estimates matter when comparing places.
 The Burrard Bridge wet/dry history compares complete four-channel days using observed precipitation at Vancouver Harbour CS, matching by year, month and day of week.
 <!-- /coolcode:guide -->
 
@@ -21,6 +21,8 @@ The snapshot check date in `web/data/index.json` is when the pipeline retrieved 
 
 ## Expand or customize
 
+The city menus and the station directory come from the published series. New locations appear after the next successful collection and build. The address stores the city, location, optional direction and year so you can share the selection. Older `?city=montreal&q=100001753` links still open the same readings. A unique match selects its named location automatically. Search terms appear in the address when filtering.
+
 Edit `config/explorer.json` to change saved searches, source descriptions or related links. Each preset uses a city key, free-text query, title, description and a unique URL slug. Add another city by providing a source reader in `scripts/refresh.py` and matching configuration. The build verifies every saved example against real rows. It writes static HTML and a child sitemap. Searches opened with query parameters point back to the tool’s main canonical URL.
 
 Run from the repository root:
@@ -34,7 +36,7 @@ python3 -m unittest discover -s tests -v
 python3 -m http.server 8000 --directory dist
 ```
 
-To test the mobile and desktop entry points, install `tests/browser-requirements.txt`, install Playwright Chromium and run `python3 tests/browser_smoke.py`. Publication builds use committed snapshots and need no municipal network access. `refresh.yml` acquires new data into temporary files and checks all cities before committing and dispatching `pages.yml`. Its weekly schedule also supports manual runs. `COOLCODE_SOURCE_CACHE` optionally points at previously downloaded original files for a reproducible local refresh. Recover an earlier capture from Git history.
+To test the mobile and desktop entry points, install `tests/browser-requirements.txt`, install Playwright Chromium and run `python3 tests/browser_smoke.py`. Publication builds use committed snapshots and need no municipal network access. `refresh.yml` acquires new data into temporary files and checks all cities before committing and dispatching `pages.yml`. Its weekly schedule also supports manual runs. `COOLCODE_SOURCE_CACHE` optionally points at previously downloaded original files for a reproducible local refresh. Commit the reviewed changes to main and verify the Pages deployment, the station directory and the corresponding hub guide and sitemap. Recover an earlier capture from Git history.
 
 ### Burrard Bridge weather comparison
 

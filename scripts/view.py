@@ -1,9 +1,9 @@
 HEADINGS = ['Month', 'Station', 'Series', 'Passages', 'Days reporting', 'Per reporting day']
 FILTER = 'Reporting year'
-QUERY = 'Station, counter ID or direction'
-PLACEHOLDER = 'e.g. Macdonald, Notre-Dame or Dunsmuir'
-HEADLINE = 'How busy is your bike counter?'
-LEAD = 'Compare bicycle passages by month and see how many days each counter reported.'
+QUERY = 'Narrow the list (optional)'
+PLACEHOLDER = 'Street, bridge, direction or counter ID'
+HEADLINE = 'Bike counts by location'
+LEAD = 'Choose a street, bridge or trail in Halifax, Montréal or Vancouver. Compare monthly bicycle traffic and see how many days the counter reported.'
 SEARCH_TITLE = 'Monthly bicycle counts in Halifax, Montréal and Vancouver'
 COLOUR = '#303e68'
 METHOD = 'Passages can include the same cyclist more than once. A reporting day has at least one numeric measurement, including zero. It can be incomplete. Blanks and unreported days add no volume. Directional and site-wide series can overlap and should be compared separately.'

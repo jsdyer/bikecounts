@@ -15,7 +15,7 @@ def link(url, label):
 
 def table(rows):
     headings = ''.join(f'<th scope="col">{escape(h)}</th>' for h in HEADINGS)
-    cells = ''.join('<tr>'+''.join(f'<td>{escape(str(c))}</td>' for c in row)+'</tr>' for row in rows)
+    cells = ''.join('<tr>'+''.join(f'<td data-label="{escape(h)}">{escape(str(c))}</td>' for h,c in zip(HEADINGS,row))+'</tr>' for row in rows)
     return f'<div class="table-scroll" tabindex="0" aria-label="Scrollable results"><table><thead><tr>{headings}</tr></thead><tbody id="records">{cells}</tbody></table></div>'
 
 def publish(root, stage, page, tool, render):
@@ -32,7 +32,7 @@ def publish(root, stage, page, tool, render):
         raise ValueError('Duplicate saved result')
     cards = '<ul class="cards">' + ''.join('<li>'+link(home+result_path+i['slug']+'/',i['title'])+'<p>'+escape(i['description'])+'</p></li>' for i in examples)+'</ul>'
     weather_path = result_path + bridge_weather.SLUG + '/'
-    cards += '<p>'+link(home+weather_path,bridge_weather.TITLE)+'</p>'
+    cards += '<p>'+link(home+weather_path,bridge_weather.TITLE)+' · '+link(home+'stations/','All bike counter locations')+'</p>'
     notes = '<section class="sources"><h2>Sources and coverage</h2><p>'+escape(METHOD)+'</p><p>Snapshot checked '+escape(index['checked_at'])+'. Searches run in your browser.</p><ul>'
     for info in index['cities'].values():
         date_range = ' · '+info['first']+' to '+info['last'] if 'first' in info else ''
@@ -61,13 +61,36 @@ def publish(root, stage, page, tool, render):
     first = examples[0]
     params = {k:first[k] for k in ('city','q','area') if first.get(k)}
     options = ''.join(f'<option value="{escape(k)}">{escape(v["name"])}</option>' for k,v in index['cities'].items())
-    controls = '<form id="search"><label>City<select name="city" id="city">'+options+'</select></label><label>'+escape(QUERY)+'<input name="q" id="q" type="search" value="'+escape(first['q'],quote=True)+'" placeholder="'+escape(PLACEHOLDER,quote=True)+'"></label><label>'+escape(FILTER)+'<select id="extra"><option value="">All</option></select></label><button type="submit">Search</button></form>'
-    controls += '<p id="coverage"></p>'
-    output = '<section class="panel"><h2>Search the records</h2>'+controls+preview(first)+'<div id="paging" hidden><button type="button" id="prev">Previous</button><span id="range"></span><button type="button" id="next">Next</button></div></section>'
+    controls = f'''<form id="search" hidden>
+      <label>City<select name="city" id="city">{options}</select></label>
+      <label>Location<select id="site" disabled></select></label>
+      <label>Direction or count type<select id="channel" disabled></select></label>
+      <label>{escape(FILTER)}<select id="extra" disabled></select></label>
+      <label class="narrow">{escape(QUERY)}<input id="q" type="search" placeholder="{escape(PLACEHOLDER)}" disabled></label>
+      <button type="button" id="clear">Show all in this city</button>
+    </form>
+    <div class="browse"><a href="stations/">Browse every station by city</a><span id="matches" role="status"></span></div>
+    <p id="coverage"></p>'''
+    output = '<section class="panel"><h2>Choose a bike counter</h2>'+controls+preview(first)+'<div id="paging" hidden><button type="button" id="prev">Previous</button><span id="range"></span><button type="button" id="next">Next</button></div></section>'
     output += '<noscript><p>The displayed example is available without JavaScript. Open a saved result for its full source notes.</p></noscript>'
     output += '<section><h2>Saved city results</h2>'+cards+'</section>'
     (stage/'data/presets.json').write_text(json.dumps(params,ensure_ascii=False), encoding='utf-8')
     write('', './', HEADLINE, LEAD, output, SEARCH_TITLE, True)
+    directory = '<nav aria-label="Jump to a city">'+' · '.join(
+        link('#'+key,info['name']) for key,info in index['cities'].items())+'</nav>'
+    for key, info in index['cities'].items():
+        data = load(stage/'data'/(key+'.json'))
+        months = {}
+        for series,month,*_ in data['rows']:
+            months.setdefault(data['series'][series][0],set()).add(month)
+        directory += '<section id="'+escape(key)+'"><h2>'+escape(info['name'])+' · '+str(len(months))+' locations</h2><ul class="stations">'
+        for name, dates in sorted(months.items(),key=lambda pair:pair[0].casefold()):
+            url = home+'?'+urlencode(dict(city=key,site=name))
+            directory += '<li>'+link(url,name)+'<small>'+escape(min(dates))+' to '+escape(max(dates))+'</small></li>'
+        directory += '</ul></section>'
+    write('stations/', '../', 'Bicycle counters by city',
+          'Choose a street, trail or bridge in Halifax, Montréal or Vancouver. Dates show the first and last months with readings. Some months have gaps.',
+          directory, 'Bicycle counter locations in Halifax, Montréal and Vancouver')
     write(result_path, '../', 'Saved city results', 'Explore precomputed city results from '+tool['title']+'.', cards, tool['title']+' city results')
     for item in examples:
         params = {k:item[k] for k in ('city','q','area') if item.get(k)}
