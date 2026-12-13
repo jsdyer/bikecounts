@@ -24,6 +24,12 @@ jobs:
         run: |
           python3 -m pip install openpyxl==3.1.5
           python3 scripts/refresh.py
+      - name: Refresh bike-share trip starts
+        id: share
+        continue-on-error: true
+        run: python3 scripts/bike_share.py
+      - name: Check the combined build
+        run: |
           python3 -m unittest discover -s tests
           python3 scripts/build.py
       - name: Save the verified capture and publish
@@ -37,3 +43,8 @@ jobs:
           git commit -m "Refresh municipal source snapshot"
           git push origin HEAD:main
           gh workflow run pages.yml --ref main
+      - name: Flag any retained bike-share snapshot
+        if: steps.share.outcome == 'failure'
+        run: |
+          echo "::error::Bike-share refresh failed. Prior verified totals retained."
+          exit 1

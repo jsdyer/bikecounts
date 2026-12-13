@@ -1,7 +1,7 @@
 {
   "id": "bikecounts",
   "title": "Bike Counts",
-  "description": "Choose a named bicycle counter in Halifax, Montréal or Vancouver and compare monthly traffic by direction and reporting day.",
+  "description": "Explore street counters in Halifax, Montréal and Vancouver, or compare Toronto and Buenos Aires bike-share trips by season and hour.",
   "category": "places",
   "tags": [
     "bicycle traffic",
@@ -11,7 +11,11 @@
     "Halifax",
     "Montréal",
     "Vancouver",
-    "bike lanes"
+    "bike lanes",
+    "bike share",
+    "Toronto",
+    "Buenos Aires",
+    "EcoBici"
   ],
   "icon": "route",
   "url": "/bikecounts/",
@@ -20,7 +24,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Municipal bicycle counters in Halifax, Montréal and Vancouver, grouped by station, reporting series and calendar month. A Burrard Bridge comparison pairs complete directional counts with Vancouver Harbour CS daily precipitation.",
+    "detail": "Municipal bicycle counters in Halifax, Montréal and Vancouver, grouped by station, reporting series and calendar month. A Burrard Bridge comparison pairs complete directional counts with Vancouver Harbour CS daily precipitation. A separate comparison groups Bike Share Toronto and Buenos Aires EcoBici trip starts by local date and hour.",
     "cadence": "Weekly",
     "probes": [
       {
@@ -35,13 +39,23 @@
           ],
           "unit": "counter observations"
         }
+      },
+      {
+        "label": "Bike share checked",
+        "url": "https://coolcode.ca/bikecounts/data/bike-share.json",
+        "path": [
+          "checked_at"
+        ]
       }
     ]
   },
   "result_directory": {
     "path": "results/",
     "title": "Bicycle counter station histories",
-    "additional_paths": ["stations/"]
+    "additional_paths": [
+      "stations/",
+      "bike-share/"
+    ]
   },
   "use_cases": [
     {
@@ -59,6 +73,10 @@
     {
       "title": "Burrard Bridge bicycle counts on wet and dry days",
       "path": "results/burrard-bridge-wet-dry-days/"
+    },
+    {
+      "title": "Toronto and Buenos Aires bike share by season and hour",
+      "path": "bike-share/"
     }
   ]
 }

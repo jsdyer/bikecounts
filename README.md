@@ -7,6 +7,7 @@ Choose a city and a named location, then select a direction or count type where 
 <!-- coolcode:guide -->
 Choose a city and a street, bridge or trail. Try Macdonald Bridge Bikeway in Halifax and switch between inbound and outbound. The optional search ignores accents. Show all clears the filters for the selected city. Each month shows passages, days reporting and passages per reporting day. The interactive result compares the latest matching series to the same month a year earlier when available. Sensor coverage, counter direction and Vancouver’s corrected workbook estimates matter when comparing places.
 The Burrard Bridge wet/dry history compares complete four-channel days using observed precipitation at Vancouver Harbour CS, matching by year, month and day of week.
+Bike share compares local trip starts in Toronto and Buenos Aires. Choose the same months or shift six months to put the two summers together. Filter to weekends and select a month to see the busiest local hours. The index sets each system’s daily average to 100 across matched month pairs. The networks have different sizes and coverage.
 <!-- /coolcode:guide -->
 
 ## Sources and coverage
@@ -19,7 +20,17 @@ Halifax supplies separate bicycle channels and UTC measurement times. Montréal 
 
 The snapshot check date in `web/data/index.json` is when the pipeline retrieved the files. City observation dates, if provided, appear separately. The site serves static files and processes filters in the browser. Vancouver occasionally returns HTTP 403 to hosted runners for its historical workbooks. When that happens, its previous verified series and original check date are retained and labelled on the page. Halifax and Montréal still require successful source collection. No account, API key or geolocation is required.
 
+### Bike share in two hemispheres
+
+[Compare Toronto and Buenos Aires](https://coolcode.ca/bikecounts/bike-share/) in a separate tab from the street counters. The chart opens to the latest year with records every day in both cities. Same season pairs January with July and wraps within that year. Days without any reported starts are excluded, and a recorded day may still be partial. Weekend means Saturday or Sunday in each city. Each index is 100 times the monthly starts per reporting day divided by that network’s total starts per reporting day over matched months. Hourly percentages divide by the city’s starts in that month for the selected days. Neither chart measures distinct riders or citywide cycling. The CSV includes unpaired months, with missing rates and indices left empty. The link preserves filters, the Toronto month and the selected local hour in the address. No visitor query goes to either data publisher.
+
+- [Toronto Parking Authority · Bike Share Toronto](https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/). Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/).
+- [Buenos Aires Ciudad · Secretaría de Transporte · Bicicletas Públicas](https://data.buenosaires.gob.ar/dataset/bicicletas-publicas). EcoBici trip starts grouped by CoolCode under [CC BY 2.5 Argentina](https://creativecommons.org/licenses/by/2.5/ar/).
+
 ## Expand or customize
+
+The weekly collector runs `python3 scripts/bike_share.py` against two public CKAN package catalogues. In `config/bike-share.json`, edit `first_year` to extend the compatible range, or update `prefix` and `column` if an annual resource or local start field changes. Verify licences and sample headers before changing any source definition. Matching annual ZIPs from 2024 onward appear automatically, with new years usable when both cities have data. Only ETags, source URLs, check dates and aggregates enter `web/data/bike-share.json`. Reissued ZIPs are validated before replacement. Only the published start timestamp is counted, excluding records outside the file year. A failed refresh keeps the prior bike-share capture and fails the workflow after the independent counter refresh can publish. The offline build needs no API keys or raw trip files. Verify the new tab, hourly comparison and coverage dates after publishing.
+
 
 The city menus and the station directory come from the published series. New locations appear after the next successful collection and build. The address stores the city, location, optional direction and year so you can share the selection. Older `?city=montreal&q=100001753` links still open the same readings. A unique match selects its named location automatically. Search terms appear in the address when filtering.
 
@@ -30,6 +41,7 @@ Run from the repository root:
 ```sh
 python3 -m pip install openpyxl==3.1.5
 python3 scripts/refresh.py
+python3 scripts/bike_share.py
 python3 scripts/build.py
 node --test tests/*.test.mjs
 python3 -m unittest discover -s tests -v

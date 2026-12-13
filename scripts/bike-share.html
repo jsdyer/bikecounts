@@ -1,0 +1,45 @@
+<section class="panel rides">
+  <h2>When are the bikes busiest?</h2>
+  <form id="filters" hidden>
+    <label>Year<select id="year" name="year"></select></label>
+    <label>Compare<select id="align" name="align"><option value="calendar">Same months</option><option value="season">Same season</option></select></label>
+    <label>Days<select id="days" name="days"><option value="all">All days</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option></select></label>
+    <label>Measure<select id="metric" name="metric"><option value="index">Relative to average</option><option value="rate">Starts per day</option></select></label>
+  </form>
+  <p id="status" role="status">Loading the trip charts…</p>
+  <div id="charts" hidden>
+    <p id="explain"></p>
+    <div class="duo">
+      <div>
+        <h3 id="monthly-label"></h3>
+        <div class="legend"><span class="tor">Toronto</span><span class="ba">Buenos Aires</span></div>
+        <p class="hint">Choose a row to compare local start times. <a href="#detail">Jump to hours</a></p>
+        <div id="monthly" role="group" aria-labelledby="monthly-label"></div>
+      </div>
+      <div id="detail" tabindex="-1">
+        <h3>What time do people set off?</h3>
+        <div id="period" aria-live="polite"></div>
+        <p class="hint">Each pair of bars shows the share of that city’s starts in one local hour. Select an hour to see both counts.</p>
+        <small id="scale"></small>
+        <div id="hours" role="group" aria-label="Start times by hour"></div>
+        <div id="ticks" aria-hidden="true"><span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span></div>
+        <div id="hour-readout" aria-live="polite"></div>
+        <div class="stepper"><button id="earlier">Previous hour</button><button id="later">Next hour</button></div>
+        <a id="previous" href="#monthly-label">Change month</a>
+      </div>
+    </div>
+    <div class="browse"><a id="permalink">Link to this comparison</a><a id="download">Download monthly and hourly totals (CSV)</a></div>
+  </div>
+  <noscript><p>Enable JavaScript for the charts. Annual totals and source files are available below.</p></noscript>
+</section>
+<section class="sources">
+  <h2>Sources and coverage</h2>
+  <p>Each record counts one bike-share trip start. Riders can take multiple trips. Fleet size, station coverage and operating hours differ, so these figures cannot tell us which city cycles more. Street counters are separate.</p>
+  <p>We group each network’s published start times by local date and hour within each file’s year. Days without records stay out of daily averages. Days with records can still be incomplete. Public holidays follow their day of the week.</p>
+  <p>Checked <!--checked-->. Filters run in your browser. The figures below include all reported days, regardless of the chart filters.</p>
+  <!--coverage-->
+  <ul>
+    <li><strong>Bike Share Toronto</strong><p><a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Toronto Parking Authority</a></p>Contains information licensed under the <a href="https://open.toronto.ca/open-data-licence/">Open Government Licence – Toronto</a>.</li>
+    <li><strong>EcoBici</strong><p><a href="https://data.buenosaires.gob.ar/dataset/bicicletas-publicas">Buenos Aires Ciudad · Secretaría de Transporte</a></p>CoolCode grouped Bicicletas Públicas trip starts under <a href="https://creativecommons.org/licenses/by/2.5/ar/">CC BY 2.5 Argentina</a>.</li>
+  </ul>
+</section>

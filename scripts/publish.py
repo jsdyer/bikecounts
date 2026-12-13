@@ -18,6 +18,30 @@ def table(rows):
     cells = ''.join('<tr>'+''.join(f'<td data-label="{escape(h)}">{escape(str(c))}</td>' for h,c in zip(HEADINGS,row))+'</tr>' for row in rows)
     return f'<div class="table-scroll" tabindex="0" aria-label="Scrollable results"><table><thead><tr>{headings}</tr></thead><tbody id="records">{cells}</tbody></table></div>'
 
+def bike_share_view(root, stage):
+    data = load(stage/'data/bike-share.json')
+    config = load(root/'config/bike-share.json')
+    annual = data['annual']
+    rows = []
+    years = annual['tor'].keys() & annual['ba'].keys()
+    if not years:
+        raise ValueError('Cannot compare two networks without overlapping years')
+    for year in sorted(years,reverse=True):
+        rows.append('<div class="annual"><strong>'+escape(year)+'</strong>')
+        for system in ('tor','ba'):
+            record = annual[system][year]
+            source = config['systems'][system]
+            if record['url'] != source['prefix'] + year + '.zip':
+                raise ValueError('Unexpected source for trip starts')
+            dates = record['days']
+            rows.append('<p>'+escape(source['name'])+' · '+format(record['count'],',')+
+                        ' starts · '+str(len(dates))+' days from '+escape(min(dates))+
+                        ' to '+escape(max(dates))+' · '+link(record['url'],'Trip archive (large ZIP)')+'</p>')
+        rows.append('</div>')
+    fragment = (root/'scripts/bike-share.html').read_text(encoding='utf-8')
+    return fragment.replace('<!--coverage-->', ''.join(rows)).replace('<!--checked-->', escape(data['checked_at'][:10])+' UTC')
+
+
 def publish(root, stage, page, tool, render):
     config = load(root/'config/explorer.json')
     index = load(stage/'data/index.json')
@@ -43,13 +67,19 @@ def publish(root, stage, page, tool, render):
     related = '<nav aria-label="Related reading"><h2>Related tools and field notes</h2>'+ ' · '.join(link(url,title) for title,url in config['related'])+'</nav>'
     def write(path, prefix, headline, description, content, search_title, script=False):
         view = page.replace('<!--headline-->', escape(headline)).replace('<!--lead-->',escape(description))
-        view = view.replace('<!--content-->', content).replace('<!--sources-->',notes).replace('<!--related-->',related)
+        share = path == 'bike-share/'
+        tabs = '<nav class="views" aria-label="Bike Counts views">'
+        for dest, label in [('', 'Street counters'), ('bike-share/', 'Bike share · Toronto &amp; Buenos Aires')]:
+            current = ' aria-current="page"' if dest == path else ''
+            tabs += f'<a href="{prefix}{dest}"{current}>{label}</a>'
+        view = view.replace('<!--views-->',tabs+'</nav>')
+        if share:
+            view = view.replace('</head>', '<link rel="stylesheet" href="./share.css"></head>')
+            view = view.replace('<!--interactive-->', '<script type="module" src="./share.mjs"></script>')
+        view = view.replace('<!--content-->', content).replace('<!--sources-->','' if share else notes).replace('<!--related-->',related)
         view = view.replace('<!--search-title-->', escape(search_title))
         view = view.replace('<!--interactive-->', '<script type="module" src="./app.mjs"></script>' if script else '')
         record = dict(tool, url=home+path, description=description)
-        if path:
-            record['title'] = headline
-            view = view.replace(' · {{TITLE}} · CoolCode</title>', ' · '+escape(tool['title'])+' · CoolCode</title>')
         target = stage/path
         target.mkdir(exist_ok=True, parents=True)
         (target/'index.html').write_text(render(view, record, prefix), encoding='utf-8')
@@ -100,6 +130,9 @@ def publish(root, stage, page, tool, render):
     comparison = load(stage/'data/burrard-weather.json')
     write(weather_path, '../../', bridge_weather.TITLE, bridge_weather.DESCRIPTION,
           bridge_weather.render(comparison), bridge_weather.TITLE)
+    write('bike-share/', '../', 'Bike share across seasons',
+          'Compare Toronto and Buenos Aires by month, or line up summer with summer. Explore weekdays, weekends and the busiest hours in each city.',
+          bike_share_view(root, stage), 'Toronto and Buenos Aires bike share by month and hour')
     from xml.etree.ElementTree import Element, SubElement, ElementTree
     urlset = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for url in all_urls:

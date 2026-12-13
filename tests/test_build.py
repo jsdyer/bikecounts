@@ -14,7 +14,7 @@ class BuildTests(unittest.TestCase):
         tool=metadata()
         sitemap=ElementTree.parse(ROOT/'dist/sitemap.xml')
         urls=[n.text for n in sitemap.findall('.//{*}loc')]
-        self.assertEqual(urls,['https://coolcode.ca'+tool['url']+p for p in paths+['results/burrard-bridge-wet-dry-days/']])
+        self.assertEqual(urls,['https://coolcode.ca'+tool['url']+p for p in paths+['results/burrard-bridge-wet-dry-days/','bike-share/']])
         for p,url in zip(paths,urls):
             html=(ROOT/'dist'/p/'index.html').read_text()
             self.assertIn('rel="canonical" href="'+url+'"',html)
@@ -24,6 +24,18 @@ class BuildTests(unittest.TestCase):
             if p not in ('','stations/','results/'):
                 self.assertIn('<tbody id="records"><tr>',html)
                 self.assertIn('Explore all matching records',html)
+
+    def test_share_page_uses_the_common_header_and_separate_sources(self):
+        build()
+        html=(ROOT/'dist/bike-share/index.html').read_text()
+        self.assertIn('href="/bikecounts/">Bike Counts</a>', html)
+        self.assertIn('href="../bike-share/" aria-current="page"', html)
+        self.assertIn('rel="canonical" href="https://coolcode.ca/bikecounts/bike-share/"', html)
+        self.assertIn('data-coolcode-commitments', html)
+        self.assertIn('Contains information licensed under the', html)
+        self.assertIn('creativecommons.org/licenses/by/2.5/ar/', html)
+        self.assertNotIn('workbook', html)
+        self.assertNotIn('{{', html)
 
     def test_directory_links_every_named_location_once(self):
         from urllib.parse import urlencode

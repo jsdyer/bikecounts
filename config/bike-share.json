@@ -1,0 +1,19 @@
+{
+  "first_year": 2024,
+  "systems": {
+    "ba": {
+      "name": "Buenos Aires",
+      "catalogue": "https://data.buenosaires.gob.ar/api/3/action/package_show?id=bicicletas-publicas",
+      "prefix": "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/transporte-y-obras-publicas/bicicletas-publicas/recorridos-realizados-",
+      "licence": "CC-BY-2.5-AR",
+      "column": "fecha_origen_recorrido"
+    },
+    "tor": {
+      "name": "Toronto",
+      "catalogue": "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/package_show?id=bike-share-toronto-ridership-data",
+      "prefix": "https://opendata.toronto.ca/toronto.parking.authority/bike-share-toronto-ridership-data/bikeshare-ridership-",
+      "licence": "open-government-licence-toronto",
+      "column": "Start_Time"
+    }
+  }
+}

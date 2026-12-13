@@ -62,3 +62,8 @@ table{font-variant-numeric:tabular-nums}
  #records td:first-child{background:var(--soft);font-weight:700}
  #records td:last-child{border:0}
 }
+.views{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;margin:0;border-bottom:1px solid var(--edge)}
+.views a{padding:.75rem 0 .55rem;color:var(--accent);text-decoration:none;font-weight:650;border-bottom:4px solid transparent}
+.views a:hover{text-decoration:underline}
+.views a[aria-current]{border-color:var(--accent);color:var(--ink)}
+@media(max-width:480px){.views{font-size:.9rem;gap:.25rem .85rem}}
