@@ -1,0 +1,54 @@
+<section id="journey" aria-label="Toronto bike share trips">
+  <p id="state" role="status">Loading station connections…</p>
+  <div id="chooser" hidden>
+    <div class="tools">
+      <label>Find a station<input type="search" id="find" placeholder="Union, Bloor or #7033" maxlength="120"></label>
+      <label>Toronto station<select id="station"></select></label>
+      <label>Trip dates<select id="edition"></select></label>
+    </div>
+    <div id="examples" class="suggest"></div>
+    <div id="filters">
+      <div class="switch" id="direction" role="group" aria-label="Travel direction">
+        <button data-value="from">From here</button><button data-value="to">To here</button>
+      </div>
+      <div class="switch" id="band" role="group" aria-label="Time the ride began">
+        <button data-value="all">All day</button><button data-value="0">Morning</button><button data-value="1">Evening</button>
+      </div>
+    </div>
+    <p class="meta" id="window"></p>
+  </div>
+  <div id="answers" hidden>
+    <p id="readout" aria-live="polite"></p>
+    <div class="pairing">
+      <div class="ranking">
+        <div class="listhead"><h2 id="rank-title"></h2><span>Trips</span></div>
+        <p class="meta">Choose a station to compare the two directions.</p>
+        <label class="narrow-list">Filter this list<input id="target" type="search" placeholder="Street name or station number" maxlength="120"></label>
+        <div id="leaders" role="group" aria-labelledby="rank-title"></div>
+        <div class="pager"><button id="previous">Previous</button><span id="range"></span><button id="next">Next</button></div>
+      </div>
+      <article id="compare" tabindex="-1">
+        <p class="eyebrow">BOTH DIRECTIONS · START TIMES</p>
+        <h2 id="pair-title"></h2>
+        <div id="routes"></div>
+        <p class="caution">Counts describe separate trips. We can’t tell if anyone rode back or which streets they used.</p>
+        <button id="swap"></button>
+        <div id="dock"></div>
+      </article>
+    </div>
+    <div class="browse"><a href="./" id="permalink">Link to this comparison</a><a id="download">Download ranked trips (CSV)</a></div>
+    <p class="meta" id="limits"></p>
+  </div>
+</section>
+<section class="panel audit">
+  <h2>Which trips count?</h2>
+  <p>Trips are grouped by the station numbers recorded at departure and return. <!--issue--> Each station gets the name recorded for its number at trip starts in that year. These are historical labels. Stations may move or change names.</p>
+  <!--audit-->
+  <details><summary>How to read the numbers</summary>
+    <p>Morning and evening use the start time in Toronto, even for trips <strong>to</strong> the selected station. All day includes the remaining hours. The ranking counts trips between two different stations with a known name for each ID. A trip ending at its starting station stays out of this list. Missing IDs and destinations without a named departure in the same edition stay unresolved. Service stations with warehouse or test labels are excluded.</p>
+    <p>Percentages use all ranked trips at the selected station, in the selected direction and time band. Filtering the list does not change that denominator. Bars on the comparison share one scale. The CSV includes all ranked stations before text filtering.</p>
+    <p>For the dock connection, CoolCode checks the station number and a single matching name against the <a href="https://api.citybik.es/v2/networks/bixi-toronto">CityBikes network directory</a>. Historical trips and recent availability are separate observations. Your station choices are in the share link. Search text stays in the browser. Checking return spaces requests the Toronto file from CoolCode and compares it locally. A sample cannot guarantee space on arrival.</p>
+  </details>
+  <p><a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Bike Share Toronto · Toronto Parking Authority</a> · <a href="../data/journeys/index.json">Coverage and file checks</a></p>
+  <p>Contains information licensed under the <a href="https://open.toronto.ca/open-data-licence/">Open Government Licence – Toronto</a>.</p>
+</section>

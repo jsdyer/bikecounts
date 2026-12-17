@@ -23,7 +23,7 @@ def main():
         url = f'http://127.0.0.1:{server.server_port}/{name}/'
         try:
             with sync_playwright() as client:
-                browser = client.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+                browser = client.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or os.getenv('CHROME_BIN') or None)
                 page = browser.new_page(viewport={'width':1280,'height':950})
                 errors = []
                 page.on('pageerror',lambda error: errors.append(str(error)))
@@ -69,7 +69,7 @@ def main():
                 page.get_by_role('link',name='Notre-Dame',exact=True).click()
                 page.wait_for_function("document.querySelector('#site').value==='Notre-Dame'")
                 assert 'Notre-Dame Est' not in page.locator('#records').inner_text()
-                page.locator('.views a').last.click()
+                page.locator('.views a').nth(1).click()
                 page.wait_for_selector('#monthly button')
                 assert page.locator('#monthly button').count()==12
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -98,6 +98,51 @@ def main():
                     page.locator('#download').click()
                 assert info.value.suggested_filename.endswith('weekends-season.csv')
                 page.screenshot(path=screenshots/'share-desktop.png',full_page=True)
+                page.locator('.views a').last.click()
+                page.wait_for_selector('#leaders button',timeout=6000)
+                page.goto(url+'journeys/?year=2025&station=7033&band=0&other=7059')
+                page.wait_for_selector('#leaders button')
+                assert page.locator('#routes b').all_inner_texts()[:2]==['49','628']
+                assert 'Blue Jays' in page.locator('#pair-title').inner_text()
+                assert 'network=bixi-toronto&station=' in page.locator('#dock a').get_attribute('href')
+                page.screenshot(path=screenshots/'journeys-desktop.png',full_page=True)
+                key=page.locator('#dock a').get_attribute('href').split('station=')[1].split('#')[0]
+                stamp=page.evaluate('new Date().toISOString()')
+                reading={'schema':'coolcode.dockdiary.v1','network':{'id':'bixi-toronto'},
+                         'stations':{key:{'name':'Front St W / Blue Jays Way'}},
+                         'captures':[{'capturedAt':stamp,'rows':[[key,3,7,stamp,True,True]]}]}
+                page.route('**/dockdiary/data/bixi-toronto.json',lambda route:route.fulfill(
+                    json=reading, headers={'Access-Control-Allow-Origin':'*'}))
+                page.click('#dock button')
+                page.wait_for_function("document.querySelector('#dock').innerText.includes('7 return spaces')",timeout=6000)
+                with page.expect_download() as info:
+                    page.locator('#download').click()
+                assert info.value.suggested_filename=='toronto-2025-from-7033-morning.csv'
+                page.click('#direction button[data-value=to]')
+                assert page.locator('#routes b').all_inner_texts()[:2]==['628','49']
+                page.click('#band button[data-value="1"]')
+                page.reload()
+                page.wait_for_selector('#leaders button')
+                assert page.locator('#routes b').all_inner_texts()[:2]==['628','49']
+                for width in (800,390,320):
+                    page.set_viewport_size({'width':width,'height':850})
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
+                page.fill('#target','7059')
+                page.click('#leaders button[data-id="7059"]')
+                assert page.evaluate('document.activeElement.id')=='compare'
+                page.screenshot(path=screenshots/'journeys-mobile.png',full_page=True)
+                page.select_option('#edition','2026')
+                page.wait_for_selector('#leaders button')
+                assert '2026-' in page.locator('#readout').inner_text()
+                page.fill('#find','nonexistent station')
+                assert not page.locator('#answers').is_visible()
+                page.fill('#find','#7033')
+                page.wait_for_selector('#leaders button')
+                assert page.locator('#station').input_value()=='7033'
+                page.route('**/data/journeys/2025/*.json',lambda route:route.fulfill(json={}))
+                page.goto(url+'journeys/?year=2025&station=7033')
+                page.wait_for_function("document.querySelector('#state').textContent.includes('Could not verify')",timeout=6000)
+                assert not page.locator('#answers').is_visible()
                 page.locator('.views a').first.click()
                 page.wait_for_selector('#site')
                 saved=browser.new_context(java_script_enabled=False).new_page()

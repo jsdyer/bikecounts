@@ -1,11 +1,13 @@
-"""Publish only daily and hourly totals, never trip-level rows or identifiers."""
+"""Publish grouped starts and Toronto station pairs, never rider, bike or trip identifiers."""
 import csv
 from datetime import date, datetime, timezone
 from io import TextIOWrapper
 import json
 from pathlib import Path
 import re
-from tempfile import TemporaryFile
+from tempfile import TemporaryFile, TemporaryDirectory
+import shutil
+import journeys
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
@@ -81,7 +83,7 @@ def validate(annual, previous, year, today):
         raise ValueError(f"Review reduced bike share coverage for {year}")
 
 
-def extract(config, url, year, old):
+def extract(config, url, year, old, routes=None):
     # Source files can be reissued in place. Recompute only changed editions.
     headers = {"User-Agent": AGENT}
     same = old and old["url"] == url
@@ -104,17 +106,31 @@ def extract(config, url, year, old):
         length = response.headers.get("Content-Length")
         if length and stream.tell() != int(length):
             raise ValueError("Partial bike share download")
-        return dict(url=url, etag=tag, **summarize(stream, config["column"], year))
+        annual = dict(url=url, etag=tag, **summarize(stream, config["column"], year))
+        if routes:
+            folder, years = routes
+            years[year] = journeys.publish_year(folder, annual, year, journeys.count_pairs(stream, year))
+        return annual
 
 
 def load_config():
     return json.loads((ROOT / "config/bike-share.json").read_text())
 
 
-def refresh():
+def refresh(rebuild=False):
+    with TemporaryDirectory() as stage:
+        collect(Path(stage), rebuild)
+
+
+def collect(stage, rebuild=False):
     settings = load_config()
     at = datetime.now(timezone.utc)
     data = json.loads(TARGET.read_text()) if TARGET.exists() else {"annual": {}}
+    output = TARGET.parent/'journeys'
+    previous = json.loads((output/'index.json').read_text()) if (output/'index.json').exists() else {}
+    years = {} if rebuild else dict(previous.get('years',{}))
+    if years:
+        shutil.copytree(output, stage, dirs_exist_ok=True)
     for system, config in settings["systems"].items():
         with urlopen(Request(config["catalogue"], headers={"User-Agent": AGENT}), timeout=60) as response:
             files = catalog(config, json.load(response)["result"], settings["first_year"], at.year)
@@ -123,14 +139,23 @@ def refresh():
             raise ValueError("Missing previously published bike share resource")
         for year, url in sorted(files.items()):
             old = saved.get(year)
-            item = extract(config, url, year, old)
+            pair = system=='tor' and int(year)>=journeys.CONFIG['first_year']
+            # Re-import when no matching station edition is available, even on HTTP 304.
+            reuse = old if not pair or year in years else None
+            item = extract(config, url, year, reuse, (stage,years) if pair else None)
             validate(item, old, year, at.date())
             saved[year] = item
     data["checked_at"] = at.strftime("%Y-%m-%dT%H:%M:%SZ")
+    journeys.make_index(stage, years, data['checked_at'], previous)
+    journeys.validate(stage, data['annual']['tor'])
+    shutil.copytree(stage, output, dirs_exist_ok=True)
     tmp = TARGET.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, separators=(",", ":"))+"\n")
     tmp.replace(TARGET)
 
 
 if __name__ == "__main__":
-    refresh()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rebuild-journeys",action="store_true",help="Recompute station pairs even for unchanged archives")
+    refresh(parser.parse_args().rebuild_journeys)

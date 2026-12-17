@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlencode
 import bridge_weather
+import journeys
 from view import example, HEADINGS, HEADLINE, SEARCH_TITLE, LEAD, METHOD, FILTER, QUERY, PLACEHOLDER
 
 def load(path):
@@ -42,6 +43,23 @@ def bike_share_view(root, stage):
     return fragment.replace('<!--coverage-->', ''.join(rows)).replace('<!--checked-->', escape(data['checked_at'][:10])+' UTC')
 
 
+def journey_view(root, stage):
+    annual = load(stage/'data/bike-share.json')['annual']['tor']
+    data = journeys.validate(stage/'data/journeys',annual)
+    rows, issues = [], []
+    for year, d in sorted(data['years'].items(), reverse=True):
+        if d['repeated_names']:
+            issues.append(f"In {year}, {d['repeated_names']:,} records repeat the start name for a different end ID. We ignore that end-name column.")
+        rows.append(f"""<p><b>{escape(d['first'])} – {escape(d['last'])}</b> · {d['count']:,} starts<br>
+            {d['paired']:,} between different stations · {d['same']:,} same station · {d['unknown']:,} unresolved · {d['excluded']:,} excluded.
+            {link(d['url'], 'Annual ZIP (large)')}</p>""")
+    rows.append('<p>Trip files checked '+escape(data['checked_at'][:10])+' UTC.</p>')
+    if data['docks']['checked']:
+        rows.append('<p>Station directory checked '+escape(data['docks']['checked'][:10])+' UTC.</p>')
+    source = (root/'scripts/journeys.html').read_text(encoding='utf-8')
+    return source.replace('<!--issue-->', ' '.join(issues)).replace('<!--audit-->', ''.join(rows))
+
+
 def publish(root, stage, page, tool, render):
     config = load(root/'config/explorer.json')
     index = load(stage/'data/index.json')
@@ -67,9 +85,9 @@ def publish(root, stage, page, tool, render):
     related = '<nav aria-label="Related reading"><h2>Related tools and field notes</h2>'+ ' · '.join(link(url,title) for title,url in config['related'])+'</nav>'
     def write(path, prefix, headline, description, content, search_title, script=False):
         view = page.replace('<!--headline-->', escape(headline)).replace('<!--lead-->',escape(description))
-        share = path == 'bike-share/'
+        share = path in {'bike-share/','journeys/'}
         tabs = '<nav class="views" aria-label="Bike Counts views">'
-        for dest, label in [('', 'Street counters'), ('bike-share/', 'Bike share · Toronto &amp; Buenos Aires')]:
+        for dest, label in [('', 'Street counters'), ('bike-share/', 'Bike share · Toronto &amp; Buenos Aires'), ('journeys/', 'Toronto bike journeys')]:
             current = ' aria-current="page"' if dest == path else ''
             tabs += f'<a href="{prefix}{dest}"{current}>{label}</a>'
         view = view.replace('<!--views-->',tabs+'</nav>')
@@ -133,6 +151,9 @@ def publish(root, stage, page, tool, render):
     write('bike-share/', '../', 'Bike share across seasons',
           'Compare Toronto and Buenos Aires by month, or line up summer with summer. Explore weekdays, weekends and the busiest hours in each city.',
           bike_share_view(root, stage), 'Toronto and Buenos Aires bike share by month and hour')
+    write('journeys/', '../', 'Toronto bike journeys',
+          'Choose a Bike Share Toronto station. See where trips go, where they start and how the pattern changes through the day.',
+          journey_view(root, stage), 'Bike Share Toronto trips by station, destination and time')
     from xml.etree.ElementTree import Element, SubElement, ElementTree
     urlset = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for url in all_urls:

@@ -1,7 +1,7 @@
 {
   "id": "bikecounts",
   "title": "Bike Counts",
-  "description": "Explore street counters in Halifax, Montréal and Vancouver, or compare Toronto and Buenos Aires bike-share trips by season and hour.",
+  "description": "Find Toronto bike-share destinations, compare Toronto and Buenos Aires by season or explore street counters in Halifax, Montréal and Vancouver.",
   "category": "places",
   "tags": [
     "bicycle traffic",
@@ -15,7 +15,10 @@
     "bike share",
     "Toronto",
     "Buenos Aires",
-    "EcoBici"
+    "EcoBici",
+    "Bike Share Toronto",
+    "station pairs",
+    "bike journeys"
   ],
   "icon": "route",
   "url": "/bikecounts/",
@@ -24,7 +27,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Municipal bicycle counters in Halifax, Montréal and Vancouver, grouped by station, reporting series and calendar month. A Burrard Bridge comparison pairs complete directional counts with Vancouver Harbour CS daily precipitation. A separate comparison groups Bike Share Toronto and Buenos Aires EcoBici trip starts by local date and hour.",
+    "detail": "Municipal bicycle counters in Halifax, Montréal and Vancouver, grouped by station, reporting series and calendar month. A Burrard Bridge comparison pairs complete directional counts with Vancouver Harbour CS daily precipitation. A separate comparison groups Bike Share Toronto and Buenos Aires EcoBici trip starts by local date and hour. Toronto journeys match station IDs within each annual trip archive.",
     "cadence": "Weekly",
     "probes": [
       {
@@ -46,6 +49,19 @@
         "path": [
           "checked_at"
         ]
+      },
+      {
+        "label": "Toronto journey files checked",
+        "url": "https://coolcode.ca/bikecounts/data/journeys/index.json",
+        "path": [
+          "checked_at"
+        ],
+        "count_at": {
+          "path": [
+            "count"
+          ],
+          "unit": "Toronto trip records"
+        }
       }
     ]
   },
@@ -54,7 +70,8 @@
     "title": "Bicycle counter station histories",
     "additional_paths": [
       "stations/",
-      "bike-share/"
+      "bike-share/",
+      "journeys/"
     ]
   },
   "use_cases": [
@@ -77,6 +94,10 @@
     {
       "title": "Toronto and Buenos Aires bike share by season and hour",
       "path": "bike-share/"
+    },
+    {
+      "title": "Bike Share Toronto trips by station, destination and time",
+      "path": "journeys/"
     }
   ]
 }
