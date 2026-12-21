@@ -5,6 +5,7 @@ import shutil
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -24,8 +25,8 @@ def download(url, dest):
             if not path.stat().st_size or (expected and path.stat().st_size != int(expected)):
                 raise IOError('Incomplete download from '+url)
             return path
-        except OSError:
-            if attempt == 2:
+        except OSError as exc:
+            if attempt == 2 or (isinstance(exc, HTTPError) and exc.code == 403):
                 raise
             time.sleep(2 ** attempt)
 

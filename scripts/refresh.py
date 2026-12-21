@@ -6,7 +6,7 @@ from functools import lru_cache
 import json
 import math
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 import re
 import tempfile
 
@@ -16,7 +16,7 @@ import bridge_weather
 ROOT = Path(__file__).resolve().parents[1]
 HRM = 'https://services2.arcgis.com/11XBiaBYA9Ep0yNJ/arcgis/rest/services/Bicycle_Counts/FeatureServer/0'
 MTL = 'https://donnees.montreal.ca/api/3/action/package_show?id=cyclistes'
-VAN = 'https://vancouver.ca/files/cov/'
+SITE_WORKBOOK = 'https://vancouver.ca/files/cov/bike-volume-data.xlsx'
 
 
 class Counts:
@@ -73,10 +73,10 @@ def halifax(temp, counts):
 
 
 def vancouver(temp, counts):
-    from openpyxl import load_workbook
-    resources = [('bike-volume-data.xlsx', 'early'), ('bike-volume-2021-2024.xlsx', 'late')]
-    for filename, edition in resources:
-        path = download(VAN + filename, temp / f'vancouver-{edition}.xlsx')
+    resources = [(SITE_WORKBOOK, 'early'), (bridge_weather.WORKBOOK, 'late')]
+    for url, edition in resources:
+        path = download(url, temp / f'vancouver-{edition}.xlsx')
+        from openpyxl import load_workbook
         book = load_workbook(path, read_only=True, data_only=True)
         try:
             rows = iter(book['City of Vancouver Bike Data'].values)
@@ -144,6 +144,20 @@ def retain_historical_workbooks(dest, temp, info, previous):
     return {**entry, **info, 'checked_at':entry.get('checked_at') or previous['checked_at'], 'retained':True}
 
 
+def stage_burrard(dest, temp, checked):
+    days = bridge_weather.load_counts(temp/'vancouver-late.xlsx')
+    weather = bridge_weather.climate(min(days),max(days))
+    comparison = bridge_weather.join(days,weather,checked)
+    prior = dest/'burrard-weather.json'
+    if prior.exists():
+        old = json.loads(prior.read_text())
+        if (comparison['first'] > old['first'] or comparison['last'] < old['last']
+                or comparison['counter_days'] < old['counter_days']
+                or len(comparison['rows']) * 5 < len(old['rows']) * 4):
+            raise ValueError('Burrard history coverage fell. Review the workbook and climate data.')
+    save(temp / prior.name, comparison)
+
+
 def refresh():
     config = json.loads((ROOT / 'config/explorer.json').read_text())
     dest = ROOT / 'web/data'
@@ -163,15 +177,21 @@ def refresh():
                 entry = retain_historical_workbooks(dest, temp, info, previous)
                 index['cities'][city] = entry
                 index['count'] += entry['count']
-                print(f"Vancouver blocked hosted download (403). Holding historical workbooks checked {entry['checked_at']}.",flush=True)
+                print(f"::warning::Vancouver declined a workbook (403). Keeping monthly totals checked {entry['checked_at']}.",flush=True)
+                # The Burrard join does not depend on the site-wide workbook.
+                # Do not request a denied directional workbook a second time.
+                if error.url == SITE_WORKBOOK:
+                    try:
+                        download(bridge_weather.WORKBOOK, temp/'vancouver-late.xlsx')
+                        stage_burrard(dest, temp, index['checked_at'])
+                    except (URLError, TimeoutError, ConnectionError) as exc:
+                        reason = f'HTTP {exc.code}' if isinstance(exc, HTTPError) else type(exc).__name__
+                        print(f'::warning::Burrard sources unavailable ({reason}). Keeping the dated comparison.',flush=True)
                 continue
             if counts.count < 1000 or len(counts.series) < 3:
                 raise ValueError(f'{city}: incomplete bicycle series')
             if city == 'vancouver':
-                days = bridge_weather.load_counts(temp/'vancouver-late.xlsx')
-                weather = bridge_weather.climate(min(days),max(days))
-                comparison = bridge_weather.join(days,weather,index['checked_at'])
-                save(temp / 'burrard-weather.json', comparison)
+                stage_burrard(dest, temp, index['checked_at'])
             save(temp / (city+'.json'), counts.report())
             index['cities'][city] = {**info,'count':counts.count,'first':counts.first,'last':counts.last,
                                      'checked_at':index['checked_at'], 'retained':False,
