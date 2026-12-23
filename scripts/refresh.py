@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 from functools import lru_cache
 import json
 import math
+import os
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 import re
@@ -158,6 +159,18 @@ def stage_burrard(dest, temp, checked):
     save(temp / prior.name, comparison)
 
 
+def refresh_burrard():
+    """Recheck both original inputs without advancing the municipal date."""
+    if os.environ.get('COOLCODE_SOURCE_CACHE'):
+        raise ValueError('Unset COOLCODE_SOURCE_CACHE to recheck the live workbook')
+    dest = ROOT / 'web/data'
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        temp = Path(tmp)
+        download(bridge_weather.WORKBOOK, temp/'vancouver-late.xlsx')
+        stage_burrard(dest, temp, datetime.now(timezone.utc).date().isoformat())
+        (temp/'burrard-weather.json').replace(dest/'burrard-weather.json')
+
+
 def refresh():
     config = json.loads((ROOT / 'config/explorer.json').read_text())
     dest = ROOT / 'web/data'
@@ -206,4 +219,11 @@ def refresh():
 
 
 if __name__ == '__main__':
-    refresh()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--burrard-only', action='store_true',
+                        help='Require a fresh directional workbook and weather series, leaving other snapshots alone')
+    if parser.parse_args().burrard_only:
+        refresh_burrard()
+    else:
+        refresh()

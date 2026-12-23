@@ -7,8 +7,9 @@ from pathlib import Path
 import re
 from tempfile import TemporaryFile, TemporaryDirectory
 import shutil
+import time
 import journeys
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
@@ -83,6 +84,30 @@ def validate(annual, previous, year, today):
         raise ValueError(f"Review reduced bike share coverage for {year}")
 
 
+def open_source(request, timeout, label):
+    """Retry a temporary opening failure, preserving the original conditional GET."""
+    for attempt, delay in enumerate((5, 20, None), 1):
+        try:
+            return urlopen(request, timeout=timeout)
+        except (URLError, TimeoutError, ConnectionError) as exc:
+            if isinstance(exc, HTTPError):
+                if exc.code not in (408, 500, 502, 503, 504) or exc.headers.get("Retry-After"):
+                    raise
+                reason = f"HTTP {exc.code}"
+            else:
+                cause = getattr(exc, "reason", exc)
+                if not isinstance(cause, (TimeoutError, ConnectionError)):
+                    raise
+                reason = type(cause).__name__
+            if delay is None:
+                print(f"{label} unavailable after {attempt} attempts ({reason}).", flush=True)
+                raise
+            if isinstance(exc, HTTPError):
+                exc.close()
+            print(f"{label} unavailable ({reason}). Retrying in {delay} seconds.", flush=True)
+            time.sleep(delay)
+
+
 def extract(config, url, year, old, routes=None):
     # Source files can be reissued in place. Recompute only changed editions.
     headers = {"User-Agent": AGENT}
@@ -90,7 +115,7 @@ def extract(config, url, year, old, routes=None):
     if same and old.get("etag"):
         headers["If-None-Match"] = old["etag"]
     try:
-        response = urlopen(Request(url, headers=headers), timeout=130)
+        response = open_source(Request(url, headers=headers), 130, f"{config['name']} {year}")
     except HTTPError as error:
         if error.code == 304 and "If-None-Match" in headers:
             return old
@@ -132,7 +157,8 @@ def collect(stage, rebuild=False):
     if years:
         shutil.copytree(output, stage, dirs_exist_ok=True)
     for system, config in settings["systems"].items():
-        with urlopen(Request(config["catalogue"], headers={"User-Agent": AGENT}), timeout=60) as response:
+        with open_source(Request(config["catalogue"], headers={"User-Agent": AGENT}),
+                         60, config["name"] + " catalogue") as response:
             files = catalog(config, json.load(response)["result"], settings["first_year"], at.year)
         saved = data["annual"].setdefault(system, {})
         if saved.keys() - files.keys():

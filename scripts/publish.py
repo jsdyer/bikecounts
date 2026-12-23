@@ -146,8 +146,13 @@ def publish(root, stage, page, tool, render):
         body += '<section><h2>More city results</h2>'+cards+'</section>'
         write(result_path+item['slug']+'/', '../../', item['title'], item['description'], body, item['title'])
     comparison = load(stage/'data/burrard-weather.json')
+    warning = ''
+    if comparison['checked'] < index['checked_at']:
+        warning = ('<p><strong>Earlier comparison retained.</strong> The last complete workbook and weather check was '
+                   + escape(comparison['checked']) + '. The municipal refresh on ' + escape(index['checked_at'])
+                   + ' did not revalidate this comparison.</p>')
     write(weather_path, '../../', bridge_weather.TITLE, bridge_weather.DESCRIPTION,
-          bridge_weather.render(comparison), bridge_weather.TITLE)
+          warning + bridge_weather.render(comparison), bridge_weather.TITLE)
     write('bike-share/', '../', 'Bike share across seasons',
           'Compare Toronto and Buenos Aires by month, or line up summer with summer. Explore weekdays, weekends and the busiest hours in each city.',
           bike_share_view(root, stage), 'Toronto and Buenos Aires bike share by month and hour')

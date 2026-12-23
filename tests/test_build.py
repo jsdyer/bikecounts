@@ -55,3 +55,12 @@ class BuildTests(unittest.TestCase):
             data=json.loads((ROOT/'web/data'/(city+'.json')).read_text())
             self.assertTrue(data['rows'])
             self.assertGreater(info['count'],0)
+
+    def test_burrard_date_is_independent_of_municipal_refresh(self):
+        build()
+        data = ROOT / 'web/data'
+        comparison = json.loads((data/'burrard-weather.json').read_text())
+        latest = json.loads((data/'index.json').read_text())['checked_at']
+        html = (ROOT/'dist/results/burrard-bridge-wet-dry-days/index.html').read_text()
+        self.assertEqual('Earlier comparison retained.' in html, comparison['checked'] < latest)
+        self.assertIn(comparison['checked'],html)

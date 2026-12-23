@@ -74,3 +74,30 @@ class PublishedArchiveTests(unittest.TestCase):
             again=retain_historical_workbooks(base,target,{}, {'checked_at':'2026-12-20','cities':{'vancouver':entry}})
             self.assertEqual(again['checked_at'],'2026-11-30')
             self.assertEqual(source.read_bytes(),(target/source.name).read_bytes())
+
+    def test_burrard_only_requires_both_live_sources_and_preserves_other_checks(self):
+        with tempfile.TemporaryDirectory() as name, patch.object(refresh,'ROOT',Path(name)):
+            dest=Path(name)/'web/data'
+            dest.mkdir(parents=True)
+            day='2024-03-17'
+            comparison=dest/'burrard-weather.json'
+            refresh.save(comparison,dict(first=day,last=day,counter_days=1,checked='2026-12-01',rows=[[day,2,1]]))
+            refresh.save(dest/'index.json',{'checked_at':'2026-12-20'})
+            before={p.name:p.read_bytes() for p in dest.iterdir()}
+            with patch.dict('os.environ',{'COOLCODE_SOURCE_CACHE':name}):
+                with self.assertRaisesRegex(ValueError,'Unset'):
+                    refresh.refresh_burrard()
+            with (patch.dict('os.environ',{'COOLCODE_SOURCE_CACHE':''}),
+                  patch('refresh.download') as download,
+                  patch('bridge_weather.load_counts',return_value={day:dict.fromkeys(refresh.bridge_weather.CHANNELS,1)}),
+                  patch('bridge_weather.climate',side_effect=TimeoutError()) as climate):
+                with self.assertRaises(TimeoutError):
+                    refresh.refresh_burrard()
+                self.assertEqual(before,{p.name:p.read_bytes() for p in dest.iterdir()})
+                climate.side_effect=None
+                climate.return_value={'features':[{'properties':{'CLIMATE_IDENTIFIER':refresh.bridge_weather.STATION,
+                    'LOCAL_DATE':day,'TOTAL_PRECIPITATION':1,'TOTAL_PRECIPITATION_FLAG':None}}]}
+                refresh.refresh_burrard()
+                self.assertEqual(download.call_args.args[0],refresh.bridge_weather.WORKBOOK)
+            self.assertEqual(json.loads(comparison.read_text())['rows'],[[day,4,1]])
+            self.assertEqual(before['index.json'],(dest/'index.json').read_bytes())
