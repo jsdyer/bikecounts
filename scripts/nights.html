@@ -1,0 +1,45 @@
+<section id="nights" aria-labelledby="night-title" data-nights="<!--nights-config-->">
+  <div class="night-head">
+    <div><p>Toronto bike-share starts · Local time</p>
+      <h2 id="night-title">What happened at midnight?</h2></div>
+    <a href="#seasons">Skip to the two-city charts ↓</a>
+  </div>
+  <p id="night-example"><!--night-example--></p>
+  <div id="night-tool" hidden>
+    <div id="night-presets" role="group" aria-label="Compare Toronto nights"></div>
+    <div class="night-grid">
+      <div>
+        <div class="night-step">
+          <button type="button" id="night-back" aria-label="Previous Toronto hour">←</button>
+          <strong id="night-time"></strong>
+          <button type="button" id="night-forward" aria-label="Next Toronto hour">→</button>
+        </div>
+        <div id="night-values" aria-live="polite" aria-atomic="true"></div>
+        <p id="night-twist"></p>
+      </div>
+      <div class="night-plot">
+        <p id="night-scale"></p>
+        <div id="night-bars" role="group" aria-label="Choose a Toronto clock hour"></div>
+        <p class="night-legend">Choose an hour. The left bar in each pair follows the first night.</p>
+      </div>
+    </div>
+    <div class="night-actions">
+      <details id="night-pick">
+        <summary>Pick any two nights</summary>
+        <div><label>First evening<input type="date" id="night-a" required></label>
+        <label>Second evening<input type="date" id="night-b" required></label></div>
+        <small id="night-limits"></small>
+      </details>
+      <a id="night-link" href="#nights">Link to this hour</a>
+    </div>
+    <p id="night-clock"></p>
+    <p id="night-context"></p>
+  </div>
+  <details id="night-notes">
+    <summary>Check the trips and dates · Data checked <!--checked--></summary>
+    <p>In the <a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Toronto Parking Authority trip archives</a>, count every row whose <code>Start_Time</code> begins with the selected date and hour. Include trips back to the same station and records with unresolved endpoints. The numbers cannot tell us how many different people rode or why.</p>
+    <p id="night-files"></p>
+    <p>Each night runs from 18:00 to just before 06:00 the next day. A zero means no starts in that hour on a reported date. A dash means the date is absent or the clock skipped that hour. A reported day may still be partial. The local timestamps group repeated hours together. The striped bar marks that combined count. See <a href="https://www.ontario.ca/laws/regulation/r06111">Ontario’s clock rules for 2025</a>.</p>
+    <p>Midnight ranks compare the 00 hour with all reported midnights in that calendar year. Rank is one plus the number of larger counts. Ties share a rank. The <a href="../data/bike-share.json">grouped file</a> lists Toronto under <code>annual → tor → year → days</code>, with each date’s hours in order from 00 to 23.</p>
+  </details>
+</section>

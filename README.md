@@ -5,6 +5,8 @@ Choose a city and a named location, then select a direction or count type where 
 [Open the explorer](https://coolcode.ca/bikecounts/) · [Saved results](https://coolcode.ca/bikecounts/results/)
 
 <!-- coolcode:guide -->
+In Toronto after dark, compare World Series Game 7 and Nuit Blanche. They were the two busiest midnight hours for Bike Share Toronto in 2025. Step back to 23:00 to see the order reverse. Choose 01:00 to see why one bar is striped. Look up another night or select a count to check its source.
+
 Choose a city and a street, bridge or trail. Try Macdonald Bridge Bikeway in Halifax and switch between inbound and outbound. The optional search ignores accents. Show all clears the filters for the selected city. Each month shows passages, days reporting and passages per reporting day. The interactive result compares the latest matching series to the same month a year earlier when available. Sensor coverage, counter direction and Vancouver’s corrected workbook estimates matter when comparing places.
 The Burrard Bridge wet/dry history compares complete four-channel days using observed precipitation at Vancouver Harbour CS, matching by year, month and day of week.
 Bike share compares local trip starts in Toronto and Buenos Aires. Choose the same months or shift six months to put the two summers together. Filter to weekends and select a month to see the busiest local hours. The index sets each system’s daily average to 100 across matched month pairs. The networks have different sizes and coverage.
@@ -20,6 +22,23 @@ In Toronto bike journeys, choose a station, switch between origins and destinati
 Halifax supplies separate bicycle channels and UTC measurement times. Montréal supplies the annual Eco-Compteur files from 2023 onward. A station ID keeps similarly named Montréal sites distinct. Vancouver supplies two historical workbooks with sometimes overlapping corrected site-wide and directional estimates. These series remain separate. Values are displayed rounded to the nearest passage. Missing readings are skipped, rows with no station ID are excluded, zeros are retained and repeated timestamps within the same channel and date count once. Observed days can be partial. Citywide trip counts and unique riders cannot be derived from these measurements.
 
 The snapshot check date in `web/data/index.json` is when the pipeline retrieved the files. City observation dates, if provided, appear separately. The site serves static files and processes filters in the browser. Vancouver occasionally returns HTTP 403 to hosted runners for its historical workbooks. When that happens, its previous verified series and original check date are retained and labelled on the page. Halifax and Montréal still require successful source collection. No account, API key or geolocation is required.
+
+### Toronto after dark
+
+[Game 7 or Nuit Blanche?](https://coolcode.ca/bikecounts/bike-share/#nights) Two Saturdays four weeks apart led into the busiest and second-busiest midnight hours in Bike Share Toronto’s 2025 file. [Step back to 23:00](https://coolcode.ca/bikecounts/bike-share/?night=2025-11-01&against=2025-10-04&at=23#nights) and the order flips. The midnight jump happened before the clocks went back.
+
+| Toronto local hour beginning | Nov 1–2, 2025 | Oct 4–5, 2025 |
+| --- | ---: | ---: |
+| 23:00 | 385 | 1,602 |
+| 00:00 | 2,520 | 1,353 |
+| 01:00 | 1,848 over **two hours** | 1,185 |
+| 02:00 | 293 | 881 |
+
+The dates match [the Blue Jays’ Game 7](https://www.mlb.com/bluejays/scores/2025-11-01) and [Toronto’s all-night art festival](https://www.toronto.ca/news/nuit-blanche-toronto-returns-october-4-with-an-invitation-to-translate-the-city-through-art/). See [the scorecard in Ballpark Diary](https://coolcode.ca/ballparkdiary/#game=TOR202511010) or compare [the 2024 festival](https://www.toronto.ca/news/nuit-blanche-toronto-returns-october-5-with-an-invitation-to-go-where-the-art-takes-you/). These are all recorded bike-share starts across Toronto. They cannot establish attendance, rider identity or the cause of a change.
+
+The [Toronto Parking Authority](https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/) archive was checked December 23, 2026. To verify the 2,520 starts, use the [2025 trip ZIP](https://opendata.toronto.ca/toronto.parking.authority/bike-share-toronto-ridership-data/bikeshare-ridership-2025.zip) and count records whose Start_Time begins with 2025-11-02 00. The [grouped data](https://coolcode.ca/bikecounts/data/bike-share.json) put this value in the first hourly position under annual → tor → 2025 → days → 2025-11-02. Count the dates with a larger midnight value and add one for the rank among 365 reported dates. Ties have the same rank. Partial years use only recorded dates.
+
+The two dates you choose are evening dates. Each chart starts at 18:00 and runs to just before 06:00 the following day, even across years. A day with records may still have gaps. A zero is an hour with no starts in a reported day. A dash marks missing coverage or a skipped spring hour. The [autumn clock change](https://www.ontario.ca/laws/regulation/r06111) on November 2, 2025 repeated 01:00. The source groups both occurrences under one hour label, so the chart stripes that bar and avoids comparing it as an ordinary hour. No counts are divided or imputed.
 
 ### Bike share in two hemispheres
 
@@ -39,6 +58,8 @@ Every station edition must match the independent daily and hourly totals from th
 The optional [CityBikes Toronto directory](https://api.citybik.es/v2/networks/bixi-toronto) connects historical station numbers to Dock Diary IDs only when a single label also matches. Choosing **Check recent return spaces** fetches the Toronto Dock Diary archive from CoolCode. Only the latest capture, a matching name and a recent return-enabled reading qualify. No availability is inferred from past trips. Directory outages retain the last dated station map.
 
 ## Expand or customize
+
+For Toronto after dark, edit `config/nights.json`. Each preset has a button label and two ISO evening dates. Put the opening pair first. Optional event entries use a short name, HTTPS evidence URL and an optional Ballpark Diary scorecard path. Check the event dates against the publisher. Rebuild, run all tests and review the night chart before committing the configuration and documentation to main. Visitors can also compare any two evenings in the available range. The existing bike-share refresh supplies the counts, so changing presets requires no new download.
 
 In `config/journeys.json`, set `start` and `examples` to Toronto station numbers, or adjust the two non-overlapping local hour ranges and service exclusions. Beyond the examples, all named stations are selectable. Use `python3 scripts/bike_share.py --rebuild-journeys` for changed grouping rules or after reviewing earlier ZIP formats. Run the tests, build and browser checks below. Commit the configuration and updated files under `web/data` together. Verify the journey coverage table, station ranking and the Dock Diary link after the main-branch deployment. The existing weekly bike-share refresh adds new Toronto editions automatically and reuses unchanged annual files.
 

@@ -1,3 +1,4 @@
+import {setupNights} from './nights.mjs'
 import {cities, names, compare, coverage, peak, downloadRows} from './model.mjs'
 
 const el = id => document.getElementById(id)
@@ -15,15 +16,15 @@ let month = Number(state.get('month')) - 1
 let hour = state.has('hour') ? Number(state.get('hour')) : -1
 let csvUrl
 
-function link() {
+function link(write) {
   const params = new URLSearchParams(new FormData(el('filters')))
   params.set('month',month+1)
   params.set('hour',hour)
-  el('permalink').href = '?' + params
-  history.replaceState(null, '', el('permalink').href)
+  el('permalink').href = '?' + params + '#seasons'
+  if (write) history.replaceState(null, '', el('permalink').href)
 }
 
-function updateHour(pair, index) {
+function updateHour(pair, index, write=true) {
   hour = index
   const display = el('hour-readout')
   display.replaceChildren(make('strong',time(hour)+' to '+time((hour+1)%24)+' local time'))
@@ -32,10 +33,10 @@ function updateHour(pair, index) {
     display.append(make('span',names[city]+' · '+format(b.hours[hour])+' starts ('+percent(b.hours[hour]/b.trips)+')',city))
   }
   Array.from(el('hours').children).forEach((node,i) => node.setAttribute('aria-pressed',String(i===hour)))
-  link()
+  link(write)
 }
 
-function showHours(pair, index, year) {
+function showHours(pair, index, year, write=true) {
   month = index
   Array.from(el('monthly').children).forEach((node,i) => node.setAttribute('aria-pressed',String(i===index)))
   el('period').replaceChildren()
@@ -65,10 +66,10 @@ function showHours(pair, index, year) {
     button.addEventListener('click',() => updateHour(pair,i))
     el('hours').append(button)
   }
-  updateHour(pair,Number.isInteger(hour) && hour>=0 && hour<24 ? hour : peak(pair.tor.hours))
+  updateHour(pair,Number.isInteger(hour) && hour>=0 && hour<24 ? hour : peak(pair.tor.hours),write)
 }
 
-function render(annual) {
+function render(annual, write=true) {
   const {year, align, days, metric} = Object.fromEntries(new FormData(el('filters')))
   const pairs = compare(annual,year,days,align)
   const matched = pairs.filter(p => p.paired)
@@ -116,7 +117,7 @@ function render(annual) {
   el('download').href = csvUrl
   el('download').download = ['bike-share',year,days,align].join('-')+'.csv'
   if (!pairs[month]?.paired) month = pairs.indexOf(best.tor)
-  showHours(pairs[month],month,year)
+  showHours(pairs[month],month,year,write)
 }
 
 async function start() {
@@ -135,7 +136,9 @@ async function start() {
     render(annual)
   })
   el('filters').hidden = false
-  render(annual)
+  render(annual,false)
+  setupNights(annual.tor,state)
+  if (location.hash==='#seasons' || !location.hash && state.has('year')) el('seasons').scrollIntoView()
 }
 start().catch(() => {
   el('status').textContent = 'Couldn’t load the charts. Try reloading or use the summaries and source links below.'

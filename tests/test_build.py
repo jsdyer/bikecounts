@@ -35,6 +35,11 @@ class BuildTests(unittest.TestCase):
         self.assertIn('Contains information licensed under the', html)
         self.assertIn('creativecommons.org/licenses/by/2.5/ar/', html)
         self.assertNotIn('workbook', html)
+        self.assertIn('href="bike-share/#nights"', (ROOT/'dist/index.html').read_text())
+        self.assertIn('id="night-example"',html)
+        self.assertIn('to 2,520 in the midnight hour',html)
+        self.assertIn('to 1,353 in the midnight hour',html)
+        self.assertIn('TOR202511010',html)
         self.assertNotIn('{{', html)
 
     def test_directory_links_every_named_location_once(self):

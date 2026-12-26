@@ -18,7 +18,10 @@
     "EcoBici",
     "Bike Share Toronto",
     "station pairs",
-    "bike journeys"
+    "bike journeys",
+    "Toronto after dark",
+    "Nuit Blanche",
+    "World Series Game 7"
   ],
   "icon": "route",
   "url": "/bikecounts/",

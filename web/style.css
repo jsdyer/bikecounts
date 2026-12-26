@@ -67,3 +67,7 @@ table{font-variant-numeric:tabular-nums}
 .views a:hover{text-decoration:underline}
 .views a[aria-current]{border-color:var(--accent);color:var(--ink)}
 @media(max-width:480px){.views{font-size:.9rem;gap:.25rem .85rem}}
+.night-invite{display:block;margin:0 0 1.25rem;padding:.8rem 1rem;border-radius:.55rem;background:#103044;color:#f5fbff;text-decoration:none}
+.night-invite b{color:#ffda83;margin-right:.65rem}
+.night-invite:hover{text-decoration:underline}
+@media(max-width:680px){.night-invite b{display:block}}

@@ -1,4 +1,5 @@
 """Publish crawlable results calculated from the same snapshots as the interactive tool."""
+from datetime import date, timedelta
 from html import escape
 import json
 from pathlib import Path
@@ -39,7 +40,31 @@ def bike_share_view(root, stage):
                         ' starts · '+str(len(dates))+' days from '+escape(min(dates))+
                         ' to '+escape(max(dates))+' · '+link(record['url'],'Trip archive (large ZIP)')+'</p>')
         rows.append('</div>')
-    fragment = (root/'scripts/bike-share.html').read_text(encoding='utf-8')
+    # Toronto can publish another year before the Buenos Aires archive arrives.
+    for year, record in annual['tor'].items():
+        if record['url'] != config['systems']['tor']['prefix'] + year + '.zip':
+            raise ValueError('Unexpected Toronto archive URL')
+    nights = load(root/'config/nights.json')
+    for event in nights['events'].values():
+        if not event['source'].startswith('https://') or not event.get('scorecard','/ballparkdiary/').startswith('/ballparkdiary/'):
+            raise ValueError('Review night sources')
+    def starts(evening, hour):
+        day = (date.fromisoformat(evening) + timedelta(days=hour < 6)).isoformat()
+        values = annual['tor'][day[:4]]['days'][day]
+        if len(values) != 24 or not all(type(n) == int and n >= 0 for n in values):
+            raise ValueError('Review hourly starts')
+        return values[hour]
+    for _, a, b in nights['pairs']:
+        for day in (a,b):
+            starts(day,23)
+            starts(day,0)
+    _, a, b = nights['pairs'][0]
+    example = ' '.join(
+        f'On the night of {day}, recorded starts went from {starts(day,23):,} in the 23:00 hour to {starts(day,0):,} in the midnight hour.'
+        for day in (a,b))
+    fragment = (root/'scripts/nights.html').read_text(encoding='utf-8')
+    fragment = fragment.replace('<!--nights-config-->',escape(json.dumps(nights))).replace('<!--night-example-->',example)
+    fragment += (root/'scripts/bike-share.html').read_text(encoding='utf-8')
     return fragment.replace('<!--coverage-->', ''.join(rows)).replace('<!--checked-->', escape(data['checked_at'][:10])+' UTC')
 
 
@@ -92,8 +117,12 @@ def publish(root, stage, page, tool, render):
             tabs += f'<a href="{prefix}{dest}"{current}>{label}</a>'
         view = view.replace('<!--views-->',tabs+'</nav>')
         if share:
+            if path == 'bike-share/':
+                view = view.replace('</head>', '<link rel="stylesheet" href="./nights.css"></head>')
             view = view.replace('</head>', '<link rel="stylesheet" href="./share.css"></head>')
             view = view.replace('<!--interactive-->', '<script type="module" src="./share.mjs"></script>')
+        if path == 'bike-share/':
+            view = view.replace('src="./share.mjs"', 'src="./share.mjs?v=nights1"')
         view = view.replace('<!--content-->', content).replace('<!--sources-->','' if share else notes).replace('<!--related-->',related)
         view = view.replace('<!--search-title-->', escape(search_title))
         view = view.replace('<!--interactive-->', '<script type="module" src="./app.mjs"></script>' if script else '')
@@ -119,7 +148,8 @@ def publish(root, stage, page, tool, render):
     </form>
     <div class="browse"><a href="stations/">Browse every station by city</a><span id="matches" role="status"></span></div>
     <p id="coverage"></p>'''
-    output = '<section class="panel"><h2>Choose a bike counter</h2>'+controls+preview(first)+'<div id="paging" hidden><button type="button" id="prev">Previous</button><span id="range"></span><button type="button" id="next">Next</button></div></section>'
+    output = '<a class="night-invite" href="bike-share/#nights"><b>Toronto after dark</b> Game 7 or Nuit Blanche? Compare bike-share starts on either side of midnight →</a>'
+    output += '<section class="panel"><h2>Choose a bike counter</h2>'+controls+preview(first)+'<div id="paging" hidden><button type="button" id="prev">Previous</button><span id="range"></span><button type="button" id="next">Next</button></div></section>'
     output += '<noscript><p>The displayed example is available without JavaScript. Open a saved result for its full source notes.</p></noscript>'
     output += '<section><h2>Saved city results</h2>'+cards+'</section>'
     (stage/'data/presets.json').write_text(json.dumps(params,ensure_ascii=False), encoding='utf-8')

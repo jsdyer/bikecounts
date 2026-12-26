@@ -11,6 +11,55 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def night_checks(page, url, screenshots):
+    page.goto(url)
+    page.locator('.night-invite').click()
+    page.locator('#night-tool').wait_for()
+    assert '#nights' in page.url
+    totals = page.locator('#night-values a')
+    for width in (320, 1280):
+        page.set_viewport_size({'width':width,'height':930})
+        assert totals.all_text_contents()==['2,520','1,353']
+        assert '365 reported dates' in page.inner_text('#night-twist')
+        assert 'occurred twice' in page.inner_text('#night-clock')
+        assert page.locator('#night-bars button').count()==12
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.locator('#nights').screenshot(path=screenshots/f'nights-{width}.png')
+        page.click('#night-back')
+        assert totals.all_text_contents()==['385','1,602']
+        assert 'at=23' in page.url and 'Nov 1, 2025' in page.inner_text('#night-values')
+        page.reload()
+        page.locator('#night-tool').wait_for()
+        assert totals.all_text_contents()==['385','1,602']
+        page.click('#night-forward')
+        assert 'Nov 2, 2025' in page.inner_text('#night-values')
+        page.click('#night-forward')
+        assert 'combined' in page.inner_text('#night-twist')
+        page.locator('#night-bars button').nth(8).click()
+        assert totals.all_text_contents()==['293','881']
+        page.locator('#night-presets button').nth(1).click()
+        assert totals.all_text_contents()==['2,520','381']
+        page.locator('#night-presets button').first.click()
+    totals.first.click()
+    assert page.locator('#night-files a').first.get_attribute('href').endswith('bikeshare-ridership-2025.zip')
+    assert '2025-11-02 00:00' in page.inner_text('#night-files')
+    page.reload()
+    page.wait_for_selector('#night-files')
+    assert '2025-11-02 00:00' in page.inner_text('#night-files')
+    assert 'TOR202511010' in page.locator('#night-context a').nth(1).get_attribute('href')
+    page.click('#night-pick summary')
+    page.fill('#night-a','2025-03-08')
+    page.locator('#night-bars button').nth(8).click()
+    assert totals.first.inner_text()=='—'
+    assert 'skipped' in page.inner_text('#night-clock')
+    page.get_by_role('button',name='Two New Year’s Eves').click()
+    assert totals.all_text_contents()==['73','189']
+    assert '2026' in page.inner_text('#night-files')
+    page.set_viewport_size({'width':320,'height':880})
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.set_viewport_size({'width':1280,'height':950})
+
+
 def main():
     name = json.loads((ROOT/'tool.json').read_text())['id']
     examples = json.loads((ROOT/'config/explorer.json').read_text())['examples']
@@ -27,6 +76,7 @@ def main():
                 page = browser.new_page(viewport={'width':1280,'height':950})
                 errors = []
                 page.on('pageerror',lambda error: errors.append(str(error)))
+                night_checks(page,url,screenshots)
                 page.goto(url)
                 page.wait_for_function("document.querySelector('#extra').options.length > 1")
                 assert page.locator('#records tr').count()

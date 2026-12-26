@@ -1,0 +1,25 @@
+{
+  "events": {
+    "2025-11-01": {
+      "name": "World Series Game 7",
+      "source": "https://www.mlb.com/bluejays/scores/2025-11-01",
+      "scorecard": "/ballparkdiary/#game=TOR202511010"
+    },
+    "2025-10-04": {
+      "name": "Nuit Blanche 2025",
+      "context": "Nuit Blanche all-night art festival",
+      "source": "https://www.toronto.ca/news/nuit-blanche-toronto-returns-october-4-with-an-invitation-to-translate-the-city-through-art/"
+    },
+    "2024-10-05": {
+      "name": "Nuit Blanche 2024",
+      "context": "Nuit Blanche all-night art festival",
+      "source": "https://www.toronto.ca/news/nuit-blanche-toronto-returns-october-5-with-an-invitation-to-go-where-the-art-takes-you/"
+    }
+  },
+  "pairs": [
+    ["Game 7 & Nuit Blanche", "2025-11-01", "2025-10-04"],
+    ["Game 7 & the next Saturday", "2025-11-01", "2025-11-08"],
+    ["Nuit Blanche 2025 & 2024", "2025-10-04", "2024-10-05"],
+    ["Two New Year’s Eves", "2025-12-31", "2024-12-31"]
+  ]
+}

@@ -1,0 +1,66 @@
+/* The two bar colours always follow the order of the labelled rows. */
+#nights {
+  --night-a:#73e5d1;--night-b:#ffce74;--night-ink:#0e2d43;
+  color:#f8fcff;background:linear-gradient(125deg,#0c3645,#18284b);
+  font-variant-numeric:tabular-nums;border-radius:.85rem;
+  padding:clamp(.85rem,2.5vw,1.8rem);margin-bottom:1.6rem;scroll-margin-top:.7rem
+}
+#nights a{color:inherit;text-decoration-color:#a4c6d3}
+#nights a:hover{text-decoration-color:currentColor}
+#nights :focus-visible{outline:3px solid #ffda88;outline-offset:2px}
+#nights button{color:inherit;background:transparent;border:1px solid #7493a4}
+#nights button:hover:not(:disabled){background:#365369}
+#nights p{margin:.6rem 0}
+.night-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+#nights .night-head p{letter-spacing:.045em;font-weight:670;font-size:.82rem;color:var(--night-a);margin:0 0 .3rem}
+.night-head h2{font:700 clamp(1.65rem,3.3vw,2.6rem)/1.08 Georgia,serif;margin:0}
+.night-head a,.night-actions,#night-notes{font-size:.9rem}
+#night-presets{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 1.1rem}
+#night-presets button{font-size:.92rem;padding:.4rem .8rem;border-radius:2rem}
+#night-presets button[aria-pressed=true]{background:var(--night-a);color:var(--night-ink);border-color:var(--night-a)}
+.night-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:clamp(1rem,4vw,3rem)}
+.night-step{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.night-step button{font-size:1.3rem;min-width:2.8rem;line-height:1;padding:.25rem .55rem}
+#night-time{font-size:1.21rem}
+#night-values>div{display:flex;align-items:center;justify-content:space-between;gap:.65rem;position:relative;padding:.6rem 0 .6rem .95rem;border-bottom:1px solid #426475;font-weight:680}
+#night-values>div:first-child,#night-bars i:first-child{color:var(--night-a)}
+#night-values>div:last-child,#night-bars i:last-child{color:var(--night-b)}
+#night-values>div::before{content:"";position:absolute;left:0;height:1.75rem;width:.43rem;background:currentColor;border-radius:.13rem}
+#night-values small{display:block;font-size:.85rem;font-weight:500;color:#deebf1}
+#night-values a{font-size:1.8rem;line-height:1.2;text-decoration-thickness:1px}
+#night-twist{font-size:.95rem;line-height:1.4}
+#nights #night-scale{margin:0 0 .4rem;font-size:.84rem;color:#ddeafa}
+#night-bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+#night-bars button{display:grid;grid-template-rows:1fr auto;min-width:0;min-height:0;padding:0;border:1px solid transparent;height:12.75rem;border-radius:.24rem}
+#night-bars button[aria-pressed=true]{background:#354e68;border-color:white}
+#night-bars button>span{display:flex;align-items:end;justify-content:space-evenly;margin:.4rem 0 0;border-block:1px solid #57718a;background:linear-gradient(transparent 49.5%,#456070 50%,transparent 50.5%)}
+#night-bars i{background:currentColor;width:37%;border-radius:.16rem .16rem 0 0;font-style:normal;line-height:1}
+#night-bars i:not(:empty){width:45%;background:none;font-size:.72rem}
+#night-bars i.doubled:empty{background:repeating-linear-gradient(-45deg,currentColor 0 3px,transparent 3px 6px)}
+#night-bars small{font-size:clamp(.75rem,1.3vw,.94rem);padding:.12rem 0}
+.night-legend,#night-clock,#night-context{font-size:.88rem;color:#dce9ee;line-height:1.45}
+#night-clock:empty{display:none}
+.night-actions{display:flex;align-items:baseline;flex-wrap:wrap;gap:.7rem 1.6rem;padding-top:.8rem;border-top:1px solid #4b687a}
+#nights summary{cursor:pointer;font-weight:660}
+#night-pick>div{display:flex;gap:.7rem;flex-wrap:wrap;margin:.6rem 0}
+#night-pick input{font-size:1rem;color:#082d44}
+#night-notes p{max-width:84ch}
+#night-files span{display:block}
+#seasons{scroll-margin-top:1rem}
+@media(max-width:800px){
+  .night-grid{grid-template-columns:minmax(0,1fr);gap:.25rem}
+  .night-head{display:block}
+  .night-head a{display:inline-block;margin-top:.4rem}
+  #night-bars button{height:9.5rem}
+  #night-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.7rem 0}
+  #night-presets button{font-size:.85rem;line-height:1.2;padding:.35rem .45rem;border-radius:.6rem}
+}
+@media(max-width:480px){
+  #night-bars{gap:0}
+  #night-bars button{height:8.3rem}
+  #night-values>div{padding-block:.35rem}
+  #night-values a{font-size:1.6rem}
+  #night-bars small{font-size:.7rem}
+  .night-actions{gap:.35rem .85rem;font-size:.84rem}
+  #night-twist{font-size:.9rem}
+}
