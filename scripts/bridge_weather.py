@@ -44,9 +44,11 @@ def load_counts(path):
     return days
 
 
-def climate(first,last):
+def climate(first,last,*,timeout=100):
     params = {'CLIMATE_IDENTIFIER':STATION,'datetime':first+'/'+last,'limit':5000,'f':'json'}
-    with urlopen(WEATHER+'/items?'+urlencode(params),timeout=100) as response:
+    with urlopen(WEATHER+'/items?'+urlencode(params),timeout=timeout) as response:
+        if response.status != 200 or response.headers.get('Content-Range'):
+            raise ValueError('Expected a complete ECCC daily response')
         series = json.load(response)
     if len(series['features']) != series['numberMatched']:
         raise ValueError('Incomplete ECCC daily response')

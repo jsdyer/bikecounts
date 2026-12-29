@@ -11,22 +11,24 @@ from urllib.request import Request, urlopen
 
 AGENT = 'CoolCode municipal data (+https://coolcode.ca/)'
 
-def download(url, dest):
+def download(url, dest, *, attempts=3, timeout=180):
     path = Path(dest)
     cache = os.environ.get('COOLCODE_SOURCE_CACHE')
     if cache and (Path(cache) / path.name).is_file():
         shutil.copyfile(Path(cache) / path.name, path)
         return path
-    for attempt in range(3):
+    for attempt in range(attempts):
         try:
-            with urlopen(Request(url, headers={'User-Agent': AGENT}), timeout=180) as response, path.open('wb') as out:
+            with urlopen(Request(url, headers={'User-Agent': AGENT}), timeout=timeout) as response, path.open('wb') as out:
+                if response.status != 200 or response.headers.get('Content-Range'):
+                    raise IOError('Expected a complete source file')
                 shutil.copyfileobj(response, out)
                 expected = response.headers.get('Content-Length')
             if not path.stat().st_size or (expected and path.stat().st_size != int(expected)):
                 raise IOError('Incomplete download from '+url)
             return path
         except OSError as exc:
-            if attempt == 2 or (isinstance(exc, HTTPError) and exc.code == 403):
+            if attempt + 1 == attempts or (isinstance(exc, HTTPError) and exc.code in (401, 403, 429)):
                 raise
             time.sleep(2 ** attempt)
 

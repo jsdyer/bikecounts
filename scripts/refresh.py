@@ -73,10 +73,11 @@ def halifax(temp, counts):
         counts.add(r['SITE_NAME'], r['CHANNEL_NAME'], r['CHANNEL_ID'], day, minute, r['COUNTER_VALUE'])
 
 
-def vancouver(temp, counts):
+def vancouver(temp, counts, *, fetch=None):
+    fetch = fetch or download
     resources = [(SITE_WORKBOOK, 'early'), (bridge_weather.WORKBOOK, 'late')]
     for url, edition in resources:
-        path = download(url, temp / f'vancouver-{edition}.xlsx')
+        path = fetch(url, temp / f'vancouver-{edition}.xlsx')
         from openpyxl import load_workbook
         book = load_workbook(path, read_only=True, data_only=True)
         try:

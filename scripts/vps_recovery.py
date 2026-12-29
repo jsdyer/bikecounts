@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 
 import bridge_weather
@@ -37,6 +38,12 @@ def bridge_digest(comparison):
     return digest({key: value for key, value in comparison.items() if key != "checked"})
 
 
+def workbook(url, destination):
+    # The entire independent process gets 220 seconds, including both XLSX
+    # passes, weather, joins and digest verification. Keep weekly retries separate.
+    return refresh.download(url, destination, attempts=1, timeout=40)
+
+
 def collect():
     if os.environ.get("COOLCODE_SOURCE_CACHE"):
         raise ValueError("Independent collection needs live source files")
@@ -46,24 +53,25 @@ def collect():
         late = folder / "vancouver-late.xlsx"
         counts = refresh.Counts()
         try:
-            refresh.vancouver(folder, counts)
+            refresh.vancouver(folder, counts, fetch=workbook)
         except HTTPError as exc:
             if exc.url != refresh.SITE_WORKBOOK or exc.code != 403:
                 raise
             # Only the earlier workbook was refused. Never retry a denied URL.
-            refresh.download(bridge_weather.WORKBOOK, late)
+            workbook(bridge_weather.WORKBOOK, late)
         else:
             evidence["vancouver"] = city_digest(counts.report(), vars(counts))
 
-        days = bridge_weather.load_counts(late)
         try:
-            weather = bridge_weather.climate(min(days), max(days))
-        except (URLError, TimeoutError, ConnectionError):
-            if not evidence:
-                raise
-        else:
+            days = bridge_weather.load_counts(late)
+            weather = bridge_weather.climate(min(days), max(days), timeout=45)
             comparison = bridge_weather.join(days, weather, checked=None)
             evidence["burrard"] = bridge_digest(comparison)
+        except (URLError, TimeoutError, ConnectionError, HTTPException, ValueError, KeyError, TypeError):
+            # A failed weather check cannot attest to the join. A completed
+            # two-workbook digest is still independently verifiable.
+            if not evidence:
+                raise
     return evidence
 
 
