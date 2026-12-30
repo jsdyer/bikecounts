@@ -87,6 +87,9 @@ def race_checks(page, url, screenshots):
         assert 'Whole day wins' in q('#sprint-title').inner_text()
         q('a[href="#sp-custom"]').click()
         q('#sp-date').select_option('2025-03-09')
+        # Deliver a late details event just as a fast date selection finishes.
+        q('#sp-custom').dispatch_event('toggle')
+        assert q('#sp-date').input_value() == '2025-03-09'
         assert q('#sp-at option').count() == 23
         q('#sp-at').select_option('3')
         q('#sp-rival').select_option('2025-11-02')

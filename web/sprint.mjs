@@ -39,6 +39,7 @@ function draw(triple,reveal,guess) {
   const {winner,gap,one,all,matches,beaten,periods}=model.race(triple)
   panel.hidden=false
   by('custom').open=false
+  if (by('date').options.length) initFields()
   by('url').hidden=true
   by('copy').textContent=answer?'Copy result':'Copy race'
   by('again').hidden=by('change').hidden=!answer
@@ -80,11 +81,16 @@ by('next').onclick=()=>{
   const at=model.rounds.findIndex(r=>r.join()===current.join())
   move(model.rounds[(at+1)%model.rounds.length],false)
 }
-by('custom').ontoggle=()=>{if (by('custom').open) initFields()}
+// A toggle event may arrive after the visitor has changed a date.
+// Populate only on first expansion. Later races reset the selection in draw.
+function ensureFields() {
+  if (!by('date').options.length) initFields()
+}
+by('custom').ontoggle=()=>{if (by('custom').open) ensureFields()}
 panel.querySelector('a[href="#sp-custom"]').onclick=e=>{
   e.preventDefault()
   by('custom').open=true
-  initFields()
+  ensureFields()
   by('date').focus({preventScroll:true})
   by('custom').scrollIntoView({block:'center'})
 }
