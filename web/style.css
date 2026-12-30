@@ -71,3 +71,4 @@ table{font-variant-numeric:tabular-nums}
 .night-invite b{color:#ffda83;margin-right:.65rem}
 .night-invite:hover{text-decoration:underline}
 @media(max-width:680px){.night-invite b{display:block}}
+.sprint-link{display:inline-flex;align-items:center;background:#103044;color:#ffe09b;min-height:42px;padding:.3rem .85rem;font-size:.94rem;font-weight:750;border-radius:1.6rem;margin-top:.6rem}

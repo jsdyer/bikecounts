@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-300 0 1200 420" fill="none">
+ <defs>
+  <linearGradient id="sky" x1=".25" x2=".75" y2=".1">
+   <stop stop-color="#fc9154"/><stop offset=".39" stop-color="#ffd781"/><stop offset=".61" stop-color="#afeade"/><stop offset="1" stop-color="#77bbec"/>
+  </linearGradient>
+  <pattern id="lit" width="15" height="16" patternUnits="userSpaceOnUse"><path fill="#b5f5e9" opacity=".52" d="M0 0h7v7H0z"/></pattern>
+  <g id="wheel" stroke="#092938">
+   <circle r="48" stroke-width="9"/><circle r="43" stroke="#fffad0" stroke-width="3"/>
+   <path d="M-43 0h86M0-43v86m-30-73 60 60m-60 0 60-60" opacity=".54" stroke-width="2"/>
+   <circle r="6" fill="#fffde0" stroke-width="3"/>
+  </g>
+  <g id="bike" stroke-linecap="round" stroke-linejoin="round">
+   <path d="m108 12 18-41h32" stroke="#092635" stroke-width="8"/>
+   <use href="#wheel"/><use href="#wheel" x="153"/>
+   <path d="M-2-8Q20-66 81-19L93-3 73 6H-3Z" fill="currentColor"/>
+   <path d="m72 1-23-84m104 83-33-83h18M36-83h29" stroke="#092635" stroke-width="8"/>
+   <path d="m1 1 53-61 21 61 53-62H54" stroke="currentColor" stroke-width="10"/>
+   <circle cx="74" r="13" stroke="#f6f1cd" stroke-width="4" fill="#13334d"/>
+   <path d="m118-145 7 22 11-7-2-20" fill="#c57245"/>
+   <path d="m62-82 37 33-26 40" stroke="#396080" stroke-width="18"/>
+   <path d="m59-88 54 9-31 91" stroke="#102842" stroke-width="21"/>
+   <path d="M83 14h23m-24-1 6-22" stroke="#fff8da" stroke-width="9"/>
+   <path d="M43-95q17-60 70-59l19 24-19 11-31 38Z" fill="currentColor"/>
+   <path d="m97-133 15 36 20 11" stroke="#122d46" stroke-width="15"/>
+   <path d="m111-98 19 11" stroke="#ffe2b4" stroke-width="10"/>
+   <circle cx="123" cy="-161" r="17" fill="#af593d"/>
+   <path d="m111-160 19 12 8-2 5-20-25-9Z" fill="#ffe0ad"/>
+   <path d="M101-154Q91-181 118-184T150-170L113-159Z" fill="#0d3047"/>
+   <path d="M110-175q10-8 21-3" stroke="#fff49d" stroke-width="4"/>
+   <path d="m61-111 24 9" stroke="#fff8d2" stroke-width="6"/>
+  </g>
+ </defs>
+ <path d="M-300 0H900V420H-300Z" fill="url(#sky)"/>
+ <circle cx="185" cy="139" r="82" fill="#fff5b7"/>
+ <path d="M35 118h125l-20-8-18-1q-15-23-41 0h-25zm360-44h164l-40-9q-13-20-29-4-19-13-34 2l-30 3z" fill="#fff6da" opacity=".7"/>
+ <g stroke="#feffff" stroke-width="4" stroke-linecap="round">
+  <path d="M398 118h19m-10-10v20m-7-17 14 14m-14 0 14-14M546 95h19m-10-10v20m-7-17 14 14m-14 0 14-14M445 30h14m-7-7v14"/>
+ </g>
+ <path fill="#487d91" d="M-300 175h120v51h60v-95h68v57h62v93h-310ZM590 178h42v-63h49v85h56v-60h51v59h112v70H590Z"/>
+ <path fill="#235069" d="M-300 218h180v28h41v-77h45v39H6v55H-300ZM590 201h66v32h62v-59h78v32h104v57H590Z"/>
+ <path fill="url(#lit)" d="M-65 184h24v49h-24ZM609 208h40v32h-40Z"/>
+ <path d="M0 140h23v45h15v-31h24v-28h26v83h23v-23h29v11h28v-32h30v34h20v-66h30v21h34v53h45v-41h50v50h12v-61h42v-27h29v66h19V99l43 16v77h21v-54h31v40h26v116H0Z" fill="#6296a0"/>
+ <path d="M0 208h44v35h15v-35h70v46h78v-40h37v-24h24v75h81v-72h28v-34h23v87h41v-45h77v29h30v-47h52v121H0Z" fill="#235069"/>
+ <path d="M16 218h24v56H16zm49-5h56v43H65zm180-17h17v55h-17zm202 13h61v54h-61zm109-22h35v85h-35z" fill="url(#lit)"/>
+ <path d="M311 29h4l4 85h-12zm-6 71h16l11 184h-39z" fill="#183750"/>
+ <path d="M313 86v-58" stroke="#fff7db" stroke-width="2"/>
+ <path d="M313 64v-9m0-10V33" stroke="#e55237" stroke-width="4"/>
+ <path d="m281 122 15-9h34l15 9-9 14-12 6h-22l-14-6z" fill="#14334e"/>
+ <path d="M284 125h58" stroke="#ffce6f" stroke-width="5"/>
+ <path d="M257 277c15-75 117-67 137 0" fill="#ffe7ab"/>
+ <path d="M275 277q33-77 104 0" fill="#94c5c6"/>
+ <path d="M-300 263h1200v157H-300Z" fill="#1c4055"/>
+ <path d="M-300 275h1200M-300 388h1200" stroke="#8eb9bd" stroke-width="4"/>
+ <path d="M-300 296h1200M-300 404h1200" stroke="#f0c881" stroke-width="6" stroke-dasharray="38 31"/>
+ <g fill="#072331"><ellipse cx="165" cy="375" rx="137" ry="10"/><ellipse cx="444" cy="375" rx="137" ry="10"/></g>
+ <use href="#bike" transform="translate(87 322)" color="#ff7647"/>
+ <use href="#bike" transform="translate(519 322) scale(-1 1)" color="#75f6dc"/>
+</svg>

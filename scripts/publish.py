@@ -85,6 +85,28 @@ def journey_view(root, stage):
     return source.replace('<!--issue-->', ' '.join(issues)).replace('<!--audit-->', ''.join(rows))
 
 
+def sprint_view(root, stage):
+    # Keep the challenge on one reviewed calendar year while weekly data
+    # continues to update the main seasonal explorer independently.
+    settings = load(root/'config/sprint.json')
+    year = settings['year']
+    archive = load(stage/'data/bike-share.json')['annual']['tor'][year]
+    days = archive['days']
+    first = date(int(year), 1, 1)
+    dates = {(first + timedelta(days=i)).isoformat()
+             for i in range((date(int(year)+1, 1, 1)-first).days)}
+    if (set(days) != dates or not settings['rounds'] or
+            not archive['url'].startswith('https://opendata.toronto.ca/') or
+            any(len(v) != 24 or any(type(n) is not int or n < 0 for n in v) for v in days.values())):
+        raise ValueError('Sprint requires a complete Toronto archive')
+    for a, hour, b in settings['rounds']:
+        if a not in days or b not in days or type(hour) is not int or not 0 <= hour < 24:
+            raise ValueError('Invalid sprint dates or hour')
+    data = dict(settings, days=days, url=archive['url'])
+    packed = json.dumps(data, separators=(',', ':')).replace('<', '\\u003c').replace('>', '\\u003e')
+    return (root/'scripts/sprint.html').read_text(encoding='utf-8').replace('<!--sprint-data-->', packed)
+
+
 def publish(root, stage, page, tool, render):
     config = load(root/'config/explorer.json')
     index = load(stage/'data/index.json')
@@ -115,7 +137,13 @@ def publish(root, stage, page, tool, render):
         for dest, label in [('', 'Street counters'), ('bike-share/', 'Bike share · Toronto &amp; Buenos Aires'), ('journeys/', 'Toronto bike journeys')]:
             current = ' aria-current="page"' if dest == path else ''
             tabs += f'<a href="{prefix}{dest}"{current}>{label}</a>'
-        view = view.replace('<!--views-->',tabs+'</nav>')
+        if path == '':
+            view = view.replace('</head>', '<link rel="stylesheet" href="./sprint.css"></head>')
+            view = view.replace('<header>', sprint_view(root, stage) + '<header>', 1)
+        tabs += '</nav>'
+        if path in {'', 'bike-share/'}:
+            tabs += f'<a class="sprint-link" href="{prefix}#sprint=toronto&amp;view=play">One hour vs a whole day →</a>'
+        view = view.replace('<!--views-->',tabs)
         if share:
             if path == 'bike-share/':
                 view = view.replace('</head>', '<link rel="stylesheet" href="./nights.css"></head>')

@@ -7,7 +7,7 @@ export function nextDay(stamp) {
   return d.toISOString().slice(0,10)
 }
 
-function clockSlots(day) {
+export function clockSlots(day) {
   // Toronto's UTC offset is -04 or -05 in the captured years. Count local
   // hour labels on the actual date, including the fall repeat and spring gap.
   const midnight = Date.parse(day+'T00:00Z')

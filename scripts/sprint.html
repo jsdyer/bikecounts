@@ -1,0 +1,49 @@
+<section id="sprint" aria-labelledby="sprint-title" hidden>
+  <div class="sp-card">
+    <div class="sp-art" aria-hidden="true"><span>Toronto · <b id="sp-year"></b></span></div>
+    <div class="sp-board">
+      <div class="sp-head"><span>Bike Share Toronto</span><span>Trip starts</span></div>
+      <h2 id="sprint-title" tabindex="-1">Which had more bike trips?</h2>
+      <div id="sprint-result" role="status" aria-atomic="true"></div>
+      <div class="sp-lanes">
+        <div class="sp-lane">
+          <div class="sp-label"><span id="sp-hour"></span><strong id="sp-one"></strong></div>
+          <div class="sp-track"><span></span></div>
+        </div>
+        <div class="sp-lane">
+          <div class="sp-label"><span id="sp-day"></span><strong id="sp-all"></strong></div>
+          <div class="sp-track"><span></span></div>
+        </div>
+      </div>
+      <div id="sprint-picks" role="group" aria-labelledby="sprint-title">
+        <button>One hour</button><button>Whole day</button><button>A tie</button>
+      </div>
+      <div id="sp-change" hidden>
+        <div class="sp-stepper"><button id="sp-prev" aria-label="Previous hour">−1 h</button><button id="sp-later" aria-label="Next hour">+1 h</button><button id="sp-next">Next race →</button></div>
+        <div id="sp-matches"></div>
+      </div>
+      <div class="sp-info">Local times. Each ride counts once, even if the same person rides again.</div>
+    </div>
+  </div>
+  <div class="sp-menu">
+    <button id="sp-again" hidden>Replay</button>
+    <button id="sp-copy">Copy race</button>
+    <a href="#sp-custom">Dates ↓</a>
+    <a href="#main">Counters ↓</a>
+  </div>
+  <input id="sp-url" aria-label="Copy this race link" readonly hidden>
+  <details id="sp-custom">
+    <summary>Race any hour against a whole day</summary>
+    <div class="sp-fields">
+      <label>Date for one hour<select id="sp-date"></select></label>
+      <label>Hour in Toronto<select id="sp-at"></select></label>
+      <label>Whole day<select id="sp-rival"></select></label>
+      <button id="sp-go">Compare</button>
+    </div>
+    <p id="sp-method"></p>
+    <a id="sp-archive">Download the original trip ZIP</a>
+  </details>
+  <div class="sp-proof"><a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Toronto Parking Authority</a> · <a href="https://open.toronto.ca/open-data-license/">Open Government Licence – Toronto</a> · <a href="./bike-share/#nights">Midnight game →</a></div>
+</section>
+<script id="sprint-data" type="application/json"><!--sprint-data--></script>
+<script type="module" src="./sprint.mjs"></script>

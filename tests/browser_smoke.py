@@ -60,6 +60,53 @@ def night_checks(page, url, screenshots):
     page.set_viewport_size({'width':1280,'height':950})
 
 
+def race_checks(page, url, screenshots):
+    first = url+'#sprint=toronto&view=play'
+    for width, height in ((320,568), (390,844), (1280,900)):
+        page.set_viewport_size({'width':width, 'height':height})
+        page.goto(url)
+        page.locator('.sprint-link').click()
+        q = page.locator
+        picks = q('#sprint-picks button')
+        picks.first.wait_for()
+        assert page.url == first
+        assert picks.last.evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight-44')
+        assert q('#sp-one').inner_text() == q('#sp-all').inner_text() == '?'
+        page.screenshot(path=screenshots/f'sprint-{width}.png')
+        picks.first.press('Enter')
+        assert 'Correct!' in q('#sprint-result').inner_text()
+        assert 'by 18' in q('#sprint-title').inner_text()
+        assert q('#sp-matches button').count() == 3
+        q('#sp-matches button').first.click()
+        page.reload()
+        q('#sp-all').wait_for()
+        assert 'Jan 4' in q('#sp-day').inner_text()
+        assert q('#sp-all').inner_text() == '5,267'
+        q('#sp-later').click()
+        assert q('#sp-one').inner_text() == '4,054'
+        assert 'Whole day wins' in q('#sprint-title').inner_text()
+        q('a[href="#sp-custom"]').click()
+        q('#sp-date').select_option('2025-03-09')
+        assert q('#sp-at option').count() == 23
+        q('#sp-at').select_option('3')
+        q('#sp-rival').select_option('2025-11-02')
+        q('#sp-go').click()
+        assert 'All 25 hours' in q('#sp-day').inner_text()
+        assert 'date=2025-03-09' in page.url
+        q('#sp-again').click()
+        picks.last.click()
+        q('#sp-next').click()
+        assert page.url == first
+        picks.first.click()
+        q('#sp-next').click()
+        picks.last.click()
+        assert 'Exactly tied' in q('#sprint-title').inner_text()
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        q('#sprint a[href="#main"]').click()
+        q('#sprint').wait_for(state='hidden')
+        assert q('#city').is_visible()
+
+
 def main():
     name = json.loads((ROOT/'tool.json').read_text())['id']
     examples = json.loads((ROOT/'config/explorer.json').read_text())['examples']
@@ -76,6 +123,7 @@ def main():
                 page = browser.new_page(viewport={'width':1280,'height':950})
                 errors = []
                 page.on('pageerror',lambda error: errors.append(str(error)))
+                race_checks(page,url,screenshots)
                 night_checks(page,url,screenshots)
                 page.goto(url)
                 page.wait_for_function("document.querySelector('#extra').options.length > 1")

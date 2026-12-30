@@ -1,7 +1,7 @@
 {
   "id": "bikecounts",
   "title": "Bike Counts",
-  "description": "Find Toronto bike-share destinations, compare Toronto and Buenos Aires by season or explore street counters in Halifax, Montréal and Vancouver.",
+  "description": "Race one Toronto bike-share hour against a whole day. Explore station journeys, compare seasons with Buenos Aires and check Canadian street counters.",
   "category": "places",
   "tags": [
     "bicycle traffic",
@@ -21,7 +21,9 @@
     "bike journeys",
     "Toronto after dark",
     "Nuit Blanche",
-    "World Series Game 7"
+    "World Series Game 7",
+    "rush hour",
+    "bike race"
   ],
   "icon": "route",
   "url": "/bikecounts/",
